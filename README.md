@@ -2,27 +2,45 @@
 
 *[Türkçe](README.tr.md)*
 
-A small desktop window for Windows that lists your [Claude Code](https://claude.com/claude-code) sessions, so you can find, read, continue, rename and clean them up without remembering which terminal they were in.
+A small desktop app for Windows, macOS and Linux that lists your [Claude Code](https://claude.com/claude-code) sessions, so you can find, read, continue, rename and clean them up, sort them into folders, and let them work together.
 
-![The app with a made-up list of sessions](docs/screenshot.png)
+> **You need [Claude Code](https://code.claude.com/docs/en/setup), installed and signed in.** The app reads its sessions and chats through it. The Claude desktop app is not needed.
+
+![A folder with three linked chats, all made up](docs/screenshot.png)
 
 - **Find:** search the titles and the full text of every conversation, sort by date, size or length, and filter open, empty and old sessions.
 - **Read:** the whole conversation, with tables and code, without the tool noise.
 - **Continue:** write a message and the reply streams in the same window, saved to the same session. When Claude wants to change a file or run a command, you get an **Allow / Deny** question. Or continue in a terminal with one click.
-- **Clean up:** rename sessions, or delete one or many. Deleted sessions go to the Recycle Bin, and a session that is open in a terminal is never touched.
+- **Folders:** drag sessions into folders. Files are not moved.
+- **Let chats talk to each other:** chats in one folder, or any two that you link, can ask each other for work and leave each other notes. See below.
+- **Clean up:** rename sessions, or delete one or many. Deleted sessions go to the Recycle Bin or trash, and a session that is open in a terminal is never touched.
 - **Settings:** light or dark theme, any colour, English or Turkish.
 
 ## Install
 
-You need Windows 10 or 11, Claude Code (signed in), and [Node.js](https://nodejs.org) 20.11 or newer. The installer offers to install Node.js if it is missing. The window uses Microsoft Edge, which Windows already has, or Chrome.
+You need Claude Code (see above) and Microsoft Edge, Chrome, Brave or Chromium for the window. Windows already has Edge. **Node.js comes with the installer:** if your computer has no Node.js 20.11 or newer, the installer downloads the official one from nodejs.org, checks it, and keeps it inside the app's own folder. Nothing else on your system changes, and no administrator rights are needed.
 
 1. Download this repository: **Code → Download ZIP**, and unzip it.
-2. Double-click `install.cmd`. If Windows warns about an unknown publisher, that is because the script is not signed; you can read `install.ps1` first.
-3. Double-click **Session Manager** on your desktop.
+2. Run the installer:
+   - **Windows 10 or 11:** double-click `install.cmd`. If Windows warns about an unknown publisher, that is because the script is not signed; you can read `install.ps1` first.
+   - **macOS or Linux:** open a terminal in the folder and run `sh install.sh`.
+3. Open **Session Manager** from your desktop or your apps.
 
-It needs no administrator rights and copies itself to `%LOCALAPPDATA%\Programs\OturumYoneticisi`, so you can delete the download. To update, download again and run `install.cmd` again. To remove it, run `uninstall.cmd`; your sessions stay.
+You can delete the download afterwards. To update, download again and run the installer again. To remove the app, run `uninstall.cmd` or `sh uninstall.sh`; your sessions stay.
 
-macOS and Linux are not supported yet.
+The app was made on Windows. On macOS and Linux it is tested automatically, but has seen little use by people yet: please open an issue if something is off.
+
+## Chats that work together
+
+Put the chats of one project into a folder, such as a coordinator, a researcher and a writer, or a backend and a frontend. On the folder page, give each one a short **role**. Then give the coordinator a job as usual. To connect just two chats, open one and press **Link**.
+
+- **Message:** a chat asks another one for something. That chat runs, and its answer goes back by itself. If several were asked, their answers come back together.
+- **Note:** a chat leaves a short note on what it finished or decided. It starts nobody; the others read it at the start of their next turn. For each chat you choose whether it reports when work is done, only when asked, or never.
+- **You stay in charge:** a message from another chat is not treated as your order, and permission questions still come to you. After 10 automatic messages in one job (you can change this) the app stops and asks. **Stop all** ends everything.
+- Chats that work in the same project folder take turns, so they do not overwrite each other. For work that changes no files, such as research, you can let them run at the same time.
+- A chat that is open in a terminal gets its message once you close it there. Messages are only passed on while the app is open.
+
+Your own instructions in a chat or in `CLAUDE.md` come before all of this.
 
 ## What only the terminal can do
 
@@ -36,20 +54,21 @@ macOS and Linux are not supported yet.
 - **Permissions:** by default every action that Claude Code would ask about is asked here. Actions you already allowed in your Claude Code settings are not asked about, the same as in the terminal. There is no "skip all permissions" mode.
 - **Usage:** messages go through your own Claude Code and count towards your plan. Long sessions use more per message.
 - **Deleting** moves the transcript, its folder, its file history and its uploads. The prompts you typed stay in `~/.claude/history.jsonl`, and a copy of the session on claude.ai is not affected.
+- **Automatic messages** between chats use your plan too. Set their limit on the folder page.
 - It reads files whose format Claude Code does not document. A Claude Code update can break something; please open an issue.
 
 ## Privacy and security
 
-The app has no server on the internet, no analytics and no account. A small Node.js process listens on `127.0.0.1` only, makes a new random key on every start, refuses requests without it or from other sites, and exits a few seconds after you close the window. It can only do a fixed list of things: list, read, rename, recycle, chat, open the terminal and open the folder. Nothing you read here leaves your computer, except the messages that you send to Claude.
+The app has no server on the internet, no analytics and no account. A small Node.js process listens on `127.0.0.1` only, makes a new random key on every start, refuses requests without it or from other sites, and exits a few seconds after you close the window. It can only do a fixed list of things: list, read, rename, recycle, chat, pass messages between linked chats, open the terminal and open the folder. Nothing you read here leaves your computer, except the messages that you send to Claude.
 
 ## Development
 
 ```
 npm start    # run from the folder
-npm test     # end-to-end test in a headless Edge, about 40 seconds (needs Node.js 22)
+npm test     # end-to-end tests in a headless Edge or Chrome, one to two minutes (needs Node.js 22)
 ```
 
-The test uses made-up sessions and a stand-in for Claude Code, so it needs no account and never touches your sessions. There are no npm dependencies; `public/lib` holds copies of [marked](https://github.com/markedjs/marked) 12.0.2 (MIT) and [DOMPurify](https://github.com/cure53/DOMPurify) 3.5.0 (Apache-2.0 or MPL-2.0).
+The tests use made-up sessions and a stand-in for Claude Code, so they need no account and never touch your sessions. GitHub runs them on Windows, macOS and Linux. There are no npm dependencies; `public/lib` holds copies of [marked](https://github.com/markedjs/marked) 12.0.2 (MIT) and [DOMPurify](https://github.com/cure53/DOMPurify) 3.5.0 (Apache-2.0 or MPL-2.0).
 
 `CLAUDE_CONFIG_DIR` is respected.
 

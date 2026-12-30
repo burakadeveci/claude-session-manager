@@ -1,39 +1,14 @@
-// End-to-end test: real server, real (headless) Edge, made-up sessions, stand-in Claude. Your own sessions are not touched.
-// The deleted test sessions go to the real Recycle Bin, because that is the part worth testing.
-import fs from 'fs';import P from 'path';import os from 'os';import {spawn,spawnSync} from 'child_process';
-const ROOT=P.join(import.meta.dirname,'..'),T=fs.mkdtempSync(P.join(os.tmpdir(),'oy-e2e-')),C=P.join(T,'claude'),W=P.join(T,'iş klasörü'),PR=P.join(C,'projects','C--Tüst'),SHOTS=process.env.OY_SHOTS;
-const ID=n=>`${n}1111111-1111-4111-8111-111111111111`,zz=ms=>new Promise(r=>setTimeout(r,ms));
-let bad=0,n=0;const ok=(name,v,info)=>{n++;if(!v)bad++;console.log((v?'  ok  ':'FAIL  ')+name+(v||info===undefined?'':'  -> '+JSON.stringify(info)))};
-fs.mkdirSync(PR,{recursive:true});fs.mkdirSync(W);fs.mkdirSync(P.join(C,'sessions'));
-const mk=(id,title,msgs,extra=[])=>fs.writeFileSync(P.join(PR,id+'.jsonl'),[...(title?[{type:'ai-title',aiTitle:title,sessionId:id}]:[]),...msgs.map(([type,content],i)=>({type,cwd:W,sessionId:id,timestamp:`2026-0${id[0]}-01T10:0${i%10}:00Z`,message:{content}})),...extra].map(x=>JSON.stringify(x)).join('\n')+'\n');
+// Reading, chatting, renaming, deleting, settings and security.
+// The deleted test sessions go to the real Recycle Bin or trash, because that is the part worth testing.
+import fs from 'fs';import P from 'path';import {spawnSync} from 'child_process';
+import {ROOT,T,C,W,PR,ID,zz,ok,mk,boot,errs,cdp,js,until,btn,text,has,pick,type,key,titles,shot,go,idle,send,main} from './harness.mjs';
 mk(ID(1),'Işıklı ISTATISTIK',[['user','API anahtarı nerede?'],['assistant',[{type:'text',text:'| A | B |\n|---|---|\n| 1 | 2 |'},{type:'tool_use',name:'Read',input:{}}]]],[{type:'system',subtype:'local_command',content:'<local-command-stdout>\u001b[1mçıktı\u001b[0m</local-command-stdout>',timestamp:'2026-01-01T10:05:00Z'}]);
 mk(ID(2),'Silinecek',[['user','sil beni']]);fs.mkdirSync(P.join(PR,ID(2)));fs.writeFileSync(P.join(PR,ID(2),'x.txt'),'x');fs.mkdirSync(P.join(C,'uploads',ID(2)),{recursive:true});fs.mkdirSync(P.join(C,'file-history',ID(1)),{recursive:true});
 mk(ID(3),'Terminalde açık',[['user','açık oturum']]);fs.writeFileSync(P.join(C,'sessions','1.json'),JSON.stringify({pid:process.pid,sessionId:ID(3)}));
 mk(ID(4),null,[]);mk(ID(5),'Uzun',Array.from({length:90},(_,i)=>[i%2?'assistant':'user',i%2?[{type:'text',text:'cevap '+i}]:'soru '+i]));
 
-const env={...process.env,CLAUDE_CONFIG_DIR:C,OY_DATA:P.join(T,'data'),OY_CLAUDE:P.join(ROOT,'tests/fake-claude.mjs'),OY_TEST:'1'};
-const boot=()=>new Promise(r=>{const p=spawn(process.execPath,[P.join(ROOT,'src/server.mjs')],{env});p.stderr.on('data',c=>{console.log('server:',c+'');bad++});p.stdout.once('data',c=>{p.url=(c+'').trim();r(p)});p.on('exit',()=>p.gone=true)});
-let sv=await boot();const edge=[process.env['ProgramFiles(x86)'],process.env.ProgramFiles].map(x=>P.join(x||'','Microsoft/Edge/Application/msedge.exe')).find(x=>fs.existsSync(x));
-const ed=spawn(edge,['--headless=new','--remote-debugging-port=0','--user-data-dir='+P.join(T,'edge'),'--window-size=1280,860','--lang=tr','--no-first-run','about:blank'],{stdio:'ignore'});
-let port;for(let i=0;i<80&&!port;i++){await zz(150);try{port=fs.readFileSync(P.join(T,'edge/DevToolsActivePort'),'utf8').split('\n')[0]}catch{}}
-const tg=(await(await fetch(`http://127.0.0.1:${port}/json`)).json()).find(x=>x.type==='page'),ws=new WebSocket(tg.webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);
-let id=0;const wait={},errs=[];ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id)wait[m.id](m.result||{});if(m.method==='Runtime.exceptionThrown')errs.push(m.params.exceptionDetails.exception?.description||m.params.exceptionDetails.text);if(m.method==='Log.entryAdded'&&!/status of 400|ERR_/.test(m.params.entry.text))errs.push(m.params.entry.text)};
-const cdp=(method,params={})=>new Promise(r=>{wait[++id]=r;ws.send(JSON.stringify({id,method,params}))});
-const js=async x=>{const r=await cdp('Runtime.evaluate',{expression:`(async()=>{${x}})()`,awaitPromise:true,returnByValue:true,userGesture:true});return r.exceptionDetails?'!'+r.exceptionDetails.exception?.description:r.result?.value};
-const until=async(x,ms=8000)=>{const t=Date.now();while(Date.now()-t<ms){if(await js('return !!('+x+')')===true)return true;await zz(60)}return false};
-const btn=(t,w='document')=>js(`const b=[...${w}.querySelectorAll('button')].find(b=>b.textContent===${JSON.stringify(t)}&&b.offsetParent);if(!b)throw new Error('no button: '+${JSON.stringify(t)});if(b.disabled)return 'disabled';b.click();return 'ok'`);
-const text=s=>js(`return document.querySelector(${JSON.stringify(s)})?.innerText??''`),has=(s,t)=>`document.querySelector(${JSON.stringify(s)})?.innerText.includes(${JSON.stringify(t)})`;
-const pick=t=>js(`[...document.querySelectorAll('.it button')].find(b=>b.innerText.includes(${JSON.stringify(t)})).click()`);
-const type=(s,v)=>js(`const e=document.querySelector('${s}');e.focus();e.value=${JSON.stringify(v)};e.dispatchEvent(new Event('input',{bubbles:true}))`);
-const key=async(k,mod=0)=>{for(const t of['keyDown','keyUp'])await cdp('Input.dispatchKeyEvent',{type:t,key:k,code:k,windowsVirtualKeyCode:k==='Enter'?13:0,modifiers:mod,...(t==='keyDown'&&k==='Enter'?{text:'\r'}:{})})};
-const titles=()=>js(`return [...document.querySelectorAll('.it b')].map(b=>b.textContent)`);
-const shot=async f=>{if(SHOTS)fs.writeFileSync(P.join(SHOTS,f+'.png'),Buffer.from((await cdp('Page.captureScreenshot')).data,'base64'))};
-const go=async u=>{await cdp('Page.navigate',{url:u});return until('document.querySelector("#app")&&!document.querySelector("#app").hidden')};
-const idle='!document.querySelector("#send").hidden&&!document.querySelector("#txt").disabled';
-const send=async t=>{await type('#txt',t);await key('Enter')};
-for(const d of['Page','Runtime','Log'])await cdp(d+'.enable');
-
-try{
+let sv=await boot();
+await main(async()=>{
   console.log('List and home page');
   ok('opens without pressing anything',await go(sv.url));
   await btn('Ayarlar');await btn('Türkçe');await btn('Kapat');
@@ -77,8 +52,10 @@ try{
   await btn('Geri Dönüşüm Kutusu\'na taşı');ok('delete finishes',await until('/taşındı/.test(document.querySelector("#toast").textContent)',20000),await text('#toast'));
   ok('the session and all its folders are gone',!fs.existsSync(P.join(PR,ID(2)+'.jsonl'))&&!fs.existsSync(P.join(PR,ID(2)))&&!fs.existsSync(P.join(C,'uploads',ID(2))));ok('a session opened meanwhile is kept',fs.existsSync(P.join(PR,ID(4)+'.jsonl'))&&(await text('#toast')).includes('Silinemeyen'));
   ok('other sessions are untouched',fs.existsSync(P.join(PR,ID(1)+'.jsonl'))&&fs.existsSync(P.join(C,'file-history',ID(1))));
-  const sid=spawnSync('powershell',['-NoProfile','-Command',"[Security.Principal.WindowsIdentity]::GetCurrent().User.Value"]).stdout.toString().trim(),bin=P.join(T.slice(0,3),'$Recycle.Bin',sid),mine=()=>fs.readdirSync(bin).filter(f=>f.startsWith('$I')&&fs.readFileSync(P.join(bin,f),'utf16le').includes(P.basename(T)));
-  ok('they are in the Recycle Bin',mine().length===3,mine().length);for(const f of mine()){fs.rmSync(P.join(bin,'$R'+f.slice(2)),{recursive:true,force:true});fs.rmSync(P.join(bin,f))}
+  if(process.platform==='win32'){
+    const sid=spawnSync('powershell',['-NoProfile','-Command',"[Security.Principal.WindowsIdentity]::GetCurrent().User.Value"]).stdout.toString().trim(),bin=P.join(T.slice(0,3),'$Recycle.Bin',sid),mine=()=>fs.readdirSync(bin).filter(f=>f.startsWith('$I')&&fs.readFileSync(P.join(bin,f),'utf16le').includes(P.basename(T)));
+    ok('they are in the Recycle Bin',mine().length===3,mine().length);for(const f of mine()){fs.rmSync(P.join(bin,'$R'+f.slice(2)),{recursive:true,force:true});fs.rmSync(P.join(bin,f))}
+  }else if(process.platform==='linux'){const t=P.join(T,'xdg/Trash');ok('they are in the trash',fs.readdirSync(P.join(t,'files')).length===3&&fs.readFileSync(P.join(t,'info',ID(2)+'.jsonl.trashinfo'),'utf8').includes('DeletionDate='),fs.readdirSync(t))}
 
   console.log('Settings');
   await btn('Ayarlar');await btn('Koyu');await js('document.querySelector("[aria-label=Mor]").click()');await zz(500);await shot('settings');ok('dark theme is applied',await js('return getComputedStyle(document.documentElement).colorScheme')==='dark');
@@ -98,6 +75,4 @@ try{
   ok('paths outside the projects folder are refused',(await post('trash',{'x-token':k},{id:ID(1),proj:'..'}))==='400 BADID'&&(await post('trash',{'x-token':k},{id:'../x',proj:'C--Tüst'}))==='400 BADID');
   await post('chat',{'x-token':k},{id:ID(1),proj:'C--Tüst',cwd:W,text:'x',mode:'bypassPermissions'});ok('bypassPermissions never reaches Claude Code',!fs.readFileSync(P.join(C,'calls.log'),'utf8').includes('bypass'));
   ok('no errors in the page',!errs.length,errs);
-}catch(e){ok('test ran to its end',false,e.stack)}
-finally{await Promise.race([cdp('Browser.close'),zz(1500)]);sv.kill();await Promise.race([new Promise(r=>ed.exitCode!==null?r():ed.on('exit',r)),zz(5000)]);await zz(700);try{fs.rmSync(T,{recursive:true,force:true,maxRetries:15,retryDelay:300})}catch{console.log('left behind:',T)}}
-console.log(`\n${n-bad} of ${n} passed`);process.exit(bad?1:0);
+});

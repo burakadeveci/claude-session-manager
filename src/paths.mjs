@@ -1,7 +1,7 @@
 import os from 'os';import P from 'path';import fs from 'fs';
 export const CLAUDE=process.env.CLAUDE_CONFIG_DIR||P.join(os.homedir(),'.claude');
 export const PROJECTS=P.join(CLAUDE,'projects');
-export const DATA=process.env.OY_DATA||P.join(process.env.LOCALAPPDATA||os.homedir(),'OturumYoneticisi');
+export const DATA=process.env.OY_DATA||(process.platform==='win32'?P.join(process.env.LOCALAPPDATA||os.homedir(),'OturumYoneticisi'):process.platform==='darwin'?P.join(os.homedir(),'Library/Application Support/OturumYoneticisi'):P.join(process.env.XDG_CONFIG_HOME||P.join(os.homedir(),'.config'),'oturum-yoneticisi'));
 export const UUID=/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 export const ls=d=>{try{return fs.readdirSync(d,{withFileTypes:true})}catch{return[]}};
 

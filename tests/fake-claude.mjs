@@ -10,14 +10,23 @@ let answer,stop=false;
 const say=async t=>{ev({type:'message_start'});ev({type:'content_block_start',content_block:{type:'text'}});for(const x of t.match(/.{1,6}/gs)){if(stop)break;ev({type:'content_block_delta',delta:{type:'text_delta',text:x}});await wait(15)}out({type:'assistant',message:{content:[{type:'text',text:t}]}});log('assistant',[{type:'text',text:t}])};
 const ask=(tool_name,input)=>new Promise(r=>{answer=r;out({type:'control_request',request_id:'r-'+tool_name,request:{subtype:'can_use_tool',tool_name,input}})});
 const end=(o={})=>out({type:'result',subtype:'success',is_error:false,...o});
+const cfg=a.includes('--mcp-config')?JSON.parse(fs.readFileSync(a[a.indexOf('--mcp-config')+1],'utf8')).mcpServers.chats:null;
+const mcp=async(method,params={})=>(await(await fetch(cfg.url,{method:'POST',headers:{...cfg.headers,'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})})).json()).result;
+const tool=async(name,args)=>{out({type:'assistant',message:{content:[{type:'tool_use',name:'mcp__chats__'+name,input:args}]}});const r=await mcp('tools/call',{name,arguments:args});fs.appendFileSync(P.join(C,'tools.log'),JSON.stringify({id,name,args,r:r.content[0].text,err:r.isError,tools:(await mcp('tools/list')).tools})+'\n')};
 createInterface({input:process.stdin}).on('line',async l=>{
   const m=JSON.parse(l);
   if(m.type==='control_response')return answer(m.response.response);
   if(m.type==='control_request'){stop=true;return}
   const t=m.message.content;log('user',t);
-  if(t.includes('PERM')){const input={file_path:'a.txt',content:'<b>elma</b>'};out({type:'assistant',message:{content:[{type:'tool_use',name:'Write',input}]}});const r=await ask('Write',input);if(r.behavior==='allow')fs.writeFileSync('a.txt',r.updatedInput.content);await say(r.behavior==='allow'?'WROTE':'REFUSED');return end()}
-  if(t.includes('ASK')){const r=await ask('AskUserQuestion',{questions:[{question:'Hangi renk?',header:'Renk',multiSelect:false,options:[{label:'Mavi',description:'Deniz'},{label:'Yeşil',description:'Orman'}]}]});await say('CHOSE '+r.updatedInput.answers['Hangi renk?']);return end()}
-  if(t.includes('LONG')){await say('uzun cevap '.repeat(800));return end({is_error:true,subtype:'error_during_execution'})}
-  if(t.includes('CRASH')){process.stderr.write('fake failure');process.exit(1)}
-  await say('Merhaba **dünya** <img src=x onerror="document.title=\'XSS\'"> echo: '+t);end();
+  // A message such as "NOTE<x>" or "SEND<name|text>" makes the stand-in use the messaging tools.
+  const own=t.replace(/<linked-chats>[\s\S]*?<\/linked-chats>/g,''),asked=/kind="msg"/.test(own),answered=/kind="reply"/.test(own);
+  if(!answered){for(const m of own.matchAll(/NOTE<([^>]*)>/g))await tool('post_status',{text:m[1]});for(const m of own.matchAll(/SEND<([^|>]*)\|([^>]*)>/g))await tool('send_message',{to:m[1],text:m[2]})}
+  const rest=own.replace(/(NOTE|SEND)<[^>]*>/g,'');
+  if(/SLOW/.test(rest))await wait(900);
+  if(answered){await say('SUMMARY of '+[...own.matchAll(/name="([^"]*)" kind="reply"/g)].map(m=>m[1]).sort().join(' + '));return end()}
+  if(rest.includes('PERM')){const input={file_path:'a.txt',content:'<b>elma</b>'};out({type:'assistant',message:{content:[{type:'tool_use',name:'Write',input}]}});const r=await ask('Write',input);if(r.behavior==='allow')fs.writeFileSync('a.txt',r.updatedInput.content);await say(r.behavior==='allow'?'WROTE':'REFUSED');return end()}
+  if(rest.includes('ASK')){const r=await ask('AskUserQuestion',{questions:[{question:'Hangi renk?',header:'Renk',multiSelect:false,options:[{label:'Mavi',description:'Deniz'},{label:'Yeşil',description:'Orman'}]}]});await say('CHOSE '+r.updatedInput.answers['Hangi renk?']);return end()}
+  if(rest.includes('LONG')){await say('uzun cevap '.repeat(800));return end({is_error:true,subtype:'error_during_execution'})}
+  if(rest.includes('CRASH')){process.stderr.write('fake failure');process.exit(1)}
+  await say('Merhaba **dünya** <img src=x onerror="document.title=\'XSS\'"> echo: '+rest.trim());end();
 }).on('close',()=>process.exit());

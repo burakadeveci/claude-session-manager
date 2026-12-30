@@ -1,0 +1,34 @@
+name: test
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node tests/run.mjs
+      - name: Install, with a private Node.js (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          powershell -ExecutionPolicy Bypass -File install.ps1 -NoPause -OwnNode
+          & "$env:LOCALAPPDATA\Programs\OturumYoneticisi\node-24.19.0\node.exe" --version
+          powershell -ExecutionPolicy Bypass -File uninstall.ps1 -NoPause
+          if (Test-Path "$env:LOCALAPPDATA\Programs\OturumYoneticisi") { exit 1 }
+      - name: Install, with a private Node.js (macOS, Linux)
+        if: runner.os != 'Windows'
+        run: |
+          sh install.sh --own-node
+          if [ "$RUNNER_OS" = macOS ]; then d="$HOME/Library/Application Support/OturumYoneticisi/app"; plutil -lint "$HOME/Applications/Session Manager.app/Contents/Info.plist"; test -s "$HOME/Applications/Session Manager.app/Contents/Resources/icon.icns"; else d="$HOME/.local/share/oturum-yoneticisi"; cat "$HOME/.local/share/applications/oturum-yoneticisi.desktop"; fi
+          "$d/node-24.19.0/node" --version
+          OY_TEST=1 "$d/node-24.19.0/node" "$d/src/server.mjs" > out.txt & sleep 3; grep http://127.0.0.1 out.txt; kill %1 || true
+          sh uninstall.sh; test ! -e "$d"

@@ -24,6 +24,10 @@ export function makeParser(){
     if(d.type==='user'){
       if(b.some(x=>x.type==='image'))t+='\n[image]';
       t=t.replace(/<system-reminder>[\s\S]*?<\/system-reminder>/g,'').trim();
+      // Written by this app (src/hub.mjs): context about linked chats, and messages that came from them.
+      t=t.replace(/<linked-chats>[\s\S]*?<\/linked-chats>/g,'').trim();
+      const peers=[...t.matchAll(/<message-from-chat name="([^"]*)" kind="(\w+)">\n?([\s\S]*?)\n?<\/message-from-chat>/g)];
+      if(peers.length){for(const x of peers)o.msgs.push({r:'p',from:x[1],kind:x[2],t:x[3],ts});return}
       if(d.isCompactSummary){o.msgs.push({r:'s',t,ts});return}
       const m=t.match(/<command-name>([^<]*)<\/command-name>/);
       if(m){const a=t.match(/<command-args>([\s\S]*?)<\/command-args>/);t=(m[1]+' '+(a?a[1]:'')).trim()}

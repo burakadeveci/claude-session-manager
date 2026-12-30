@@ -1,5 +1,6 @@
 # Copies the app to %LOCALAPPDATA%\Programs and puts a shortcut on the desktop. No administrator rights needed.
-param([switch]$NoPause)
+# If this computer has no suitable Node.js, a private copy goes into the app's own folder (-OwnNode forces that).
+param([switch]$NoPause, [switch]$OwnNode)
 $ErrorActionPreference = 'Stop'
 $tr = (Get-UICulture).Name -like 'tr*'
 function Say($t, $e) { if ($tr) { $t } else { $e } }
@@ -13,20 +14,37 @@ function Find-Node {
     }
   }
 }
+# Downloads the official Node.js, checks it against the known SHA-256, and unpacks it into the app's folder.
+function Get-OwnNode($app) {
+  $ver = '24.19.0'
+  $arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64' -or $env:PROCESSOR_ARCHITEW6432 -eq 'ARM64') { 'arm64' } else { 'x64' }
+  $sha = @{ x64 = '57f71ab3652e797d84acddc79c81cc9ff1c6ddb2a1974cdb83f00fee9bff4c73'; arm64 = '8502f4a50b458d4cc38ed8f2001556c2cd239d464920f74017926ccb1e1c157f' }[$arch]
+  $dir = "$app\node-$ver"; $exe = "$dir\node.exe"
+  if (Test-Path -LiteralPath $exe) { return $exe }
+  Write-Host (Say 'Node.js bulunamadi. Yalniz bu uygulama icin indiriliyor (37 MB)...' 'Node.js was not found. Downloading it for this app only (37 MB)...')
+  $name = "node-v$ver-win-$arch"; $zip = Join-Path $env:TEMP "$name-$PID.zip"
+  [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+  (New-Object Net.WebClient).DownloadFile("https://nodejs.org/dist/v$ver/$name.zip", $zip)
+  try {
+    if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $sha) { throw (Say 'Indirilen Node.js dosyasi dogrulanamadi.' 'The downloaded Node.js file failed its check.') }
+    # Only node.exe is needed, not npm.
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $z = [IO.Compression.ZipFile]::OpenRead($zip)
+    try {
+      New-Item -ItemType Directory -Force $dir | Out-Null
+      foreach ($f in 'node.exe', 'LICENSE') { [IO.Compression.ZipFileExtensions]::ExtractToFile($z.GetEntry("$name/$f"), "$dir\$f", $true) }
+    } finally { $z.Dispose() }
+  } finally { Remove-Item -LiteralPath $zip -Force -ErrorAction SilentlyContinue }
+  return $exe
+}
 try {
-  $node = Find-Node
-  if (-not $node) {
-    Say 'Node.js 20.11 veya ustu gerekli, bu bilgisayarda bulunamadi.' 'Node.js 20.11 or newer is needed and was not found on this computer.'
-    if ($NoPause) { exit 1 }
-    if ((Read-Host (Say 'winget ile simdi kurulsun mu? (e/h)' 'Install it now with winget? (y/n)')) -notmatch '^[eEyY]') { Say 'nodejs.org adresinden kurup tekrar calistir.' 'Install it from nodejs.org and run this again.'; Done 1 }
-    winget install --id OpenJS.NodeJS.LTS -e --source winget
-    $node = Find-Node
-    if (-not $node) { throw (Say 'Node.js hala bulunamadi. Bilgisayari yeniden baslatip tekrar dene.' 'Node.js is still not found. Restart the computer and try again.') }
-  }
+  $app = "$env:LOCALAPPDATA\Programs\OturumYoneticisi"
+  New-Item -ItemType Directory -Force $app | Out-Null
+  $node = if ($OwnNode) { $null } else { Find-Node }
+  if (-not $node) { $node = Get-OwnNode $app }
   if (-not (Get-Command claude -ErrorAction SilentlyContinue) -and -not (Test-Path "$env:USERPROFILE\.local\bin\claude.exe")) {
     Say 'Not: Claude Code bulunamadi. Uygulama acilir ama sohbet icin Claude Code gerekir.' 'Note: Claude Code was not found. The app opens, but chatting needs Claude Code.'
   }
-  $app = "$env:LOCALAPPDATA\Programs\OturumYoneticisi"
   foreach ($d in 'src', 'public', 'assets') {
     if (Test-Path -LiteralPath "$app\$d") { Remove-Item -LiteralPath "$app\$d" -Recurse -Force }
     New-Item -ItemType Directory -Force "$app\$d" | Out-Null
