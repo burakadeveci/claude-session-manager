@@ -111,14 +111,23 @@ let lastLive='';setInterval(()=>{if(!views.size)return;const ids=liveIds(chat.pi
 
 const show=url=>process.env.OY_TEST?console.log(url):openWindow(url,DATA,json(VIEW,{})?.win).catch(e=>{console.error(e.message);process.exit(1)});
 // One server for all windows, so that two of them never overwrite each other's folders.
-const old=json(RUN,null),oldUrl=old&&Number.isInteger(old.port)&&/^[0-9a-f]{48}$/.test(old.key)?`http://127.0.0.1:${old.port}/?t=${old.key}`:null;
-const alive=oldUrl&&await fetch(oldUrl,{signal:AbortSignal.timeout(1500)}).then(r=>r.ok,()=>false);
-if(alive){await show(oldUrl);process.exit()}
+// The lock covers two starts at the same moment, such as an impatient second double-click.
+const LOCK=P.join(DATA,'start.lock'),address=o=>o&&Number.isInteger(o.port)&&/^[0-9a-f]{48}$/.test(o.key)?`http://127.0.0.1:${o.port}/?t=${o.key}`:null;
+const alive=async()=>{const url=address(json(RUN,null));return url&&await fetch(url,{signal:AbortSignal.timeout(1500)}).then(r=>r.ok,()=>false)?url:null};
+fs.mkdirSync(DATA,{recursive:true});
+for(;;){
+  const url=await alive();if(url){await show(url);process.exit()}
+  try{fs.closeSync(fs.openSync(LOCK,'wx'));break}catch(e){if(e.code!=='EEXIST'&&e.code!=='EPERM')throw e}
+  try{if(Date.now()-fs.statSync(LOCK).mtimeMs>8000)fs.rmSync(LOCK,{force:true})}catch{} // left by a start that failed
+  await new Promise(r=>setTimeout(r,150));
+}
+{const url=await alive();if(url){fs.rmSync(LOCK,{force:true});await show(url);process.exit()}}
+const old=json(RUN,null);
 // The same port as last time if it is free: the browser remembers the permission for notifications per address.
 srv.once('error',()=>srv.listen(0,'127.0.0.1'));
 srv.on('listening',()=>{
   const port=srv.address().port;hub.init({emit,settings,port});
-  fs.mkdirSync(DATA,{recursive:true});fs.writeFileSync(RUN,JSON.stringify({port,key:TOK}),{mode:0o600});
+  fs.writeFileSync(RUN,JSON.stringify({port,key:TOK}),{mode:0o600});fs.rmSync(LOCK,{force:true});
   show(`http://127.0.0.1:${port}/?t=${TOK}`);
 });
-srv.listen(oldUrl?old.port:0,'127.0.0.1');
+srv.listen(address(old)?old.port:0,'127.0.0.1');

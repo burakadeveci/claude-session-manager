@@ -8,7 +8,7 @@
 --line:light-dark(color-mix(in oklab,var(--c) 45%,#fff),color-mix(in oklab,var(--c) 40%,#1c1f22));
 --btn:light-dark(color-mix(in oklab,var(--c) 45%,#000),color-mix(in oklab,var(--c) 32%,#fff));--btnt:light-dark(#fff,#0b0c0d);
 --red:light-dark(#a01009,#ffa79f);
---s-ask:light-dark(#8a3b00,#ffb566);--s-run:light-dark(#0a4c9c,#9cc8ff);--s-live:light-dark(#145a24,#8fdc9d);--s-wait:var(--mut);--or:#f59a23;--s-new:var(--ink)}
+--s-ask:light-dark(#7a3300,#ffb566);--s-run:light-dark(#073b7c,#9cc8ff);--s-live:light-dark(#0f4a1c,#8fdc9d);--s-wait:var(--mut);--or:#f59a23;--s-new:var(--ink)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;height:100dvh;overflow:hidden}
@@ -34,8 +34,8 @@ aside{background:var(--side);display:flex;flex-direction:column;height:100dvh;fl
 .it{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;border-bottom:1px solid var(--line);border-left:5px solid transparent}.it .ic{align-self:center}
 .it.shown,.fo.shown{background:color-mix(in oklab,var(--sel) 55%,var(--side))}.it.on{background:var(--sel)}
 /* What a chat is doing: the same colours in the list, on its window and in the bar below. */
-[data-s=ask]{--st:var(--s-ask)}[data-s=run]{--st:var(--s-run)}[data-s=live]{--st:var(--s-live)}[data-s=wait]{--st:var(--s-wait)}[data-s=new]{--st:var(--s-new)}
-.it[data-s]:not([data-s=""]){border-left-color:var(--st);background:color-mix(in oklab,var(--st) 9%,var(--side))}.it.on[data-s]:not([data-s=""]){background:color-mix(in oklab,var(--st) 9%,var(--sel))}
+[data-s=ask]{--st:var(--s-ask)}[data-s=run]{--st:var(--s-run)}[data-s=live]{--st:var(--s-live)}[data-s=wait]{--st:var(--s-wait)}[data-s=new]{--st:var(--s-new);--tint:3%}
+.it[data-s]:not([data-s=""]){border-left-color:var(--st);background:color-mix(in oklab,var(--st) var(--tint,9%),var(--side))}.it.on[data-s]:not([data-s=""]){background:color-mix(in oklab,var(--st) var(--tint,9%),var(--sel))}
 .it[data-s=wait]{border-left-style:dashed}.it[data-s=new] b{font-weight:800}
 .badge{display:inline-flex;align-items:center;gap:7px;font-style:normal;font-weight:700;font-size:13px;color:var(--st);white-space:nowrap;flex:none}.it .badge{display:flex;margin-bottom:2px}[data-s=new] .badge::before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor}
 .dots{display:inline-flex;gap:3px}.dots i{width:5px;height:5px;border-radius:50%;background:currentColor;animation:dot 1.2s infinite}.dots i:nth-child(2){animation-delay:.18s}.dots i:nth-child(3){animation-delay:.36s}

@@ -14,12 +14,12 @@ const set=(sel,v)=>js(`const e=${sel};e.value=${JSON.stringify(v)};e.dispatchEve
 const st=t=>js(`return [...document.querySelectorAll('.it')].find(b=>b.querySelector('b').textContent===${JSON.stringify(t)}).dataset.s`);
 const none='!document.querySelector(".act .txt")?.disabled&&![...document.querySelectorAll(".it")].some(e=>/run|ask|wait/.test(e.dataset.s))';
 const turn=async m=>{const n=log('calls.log').length;await send(m);for(let i=0;i<100&&log('calls.log').length===n;i++)await zz(50);await until(none)};
-let sv=await boot();
+const pair=await Promise.all([boot(),boot()]);await zz(900);let sv=pair.find(p=>!p.gone);
 await main(async()=>{
   await cdp('Emulation.setDeviceMetricsOverride',{width:1700,height:900,deviceScaleFactor:1,mobile:false});
   await go(sv.url);await btn('Ayarlar');await btn('Türkçe');await btn('Kapat');
 
-  console.log('Windows');
+  console.log('Windows');ok('two starts at the same moment give one server',pair[0].url===pair[1].url&&pair.filter(p=>p.gone).length===1,pair.map(p=>[p.url,p.gone]));
   await pick('Bir');ok('the text uses the whole width',await js('const m=document.querySelector(".act .m.a").getBoundingClientRect(),w=document.querySelector("#work").getBoundingClientRect();return m.width/w.width>.9'));
   await beside('İki');await beside('Üç');ok('chats open side by side',(await shape())==='Bir | İki | Üç',await shape());await shot('three');
   ok('each opens at its end',await js('return [...document.querySelectorAll(".msgs")].every(m=>m.scrollHeight-m.scrollTop-m.clientHeight<5)'));
@@ -56,6 +56,11 @@ await main(async()=>{
   await js(`[...${pane('Bir')}.querySelectorAll('button')].find(b=>b.textContent==='İzin ver').click()`);ok('after the answer it goes back to its place',await until('!document.querySelector(".need")')&&await until(none)&&!(await js('return document.title')).startsWith('('));
   await go2(4,'selam');ok('an unread answer is marked',await until('[...document.querySelectorAll(".it")].some(e=>e.dataset.s==="new"&&e.innerText.includes("Dört"))'));await until(none);await zz(300);await pick('Dört');ok('and no longer once read',(await st('Dört'))==='');
   fs.writeFileSync(P.join(C,'sessions/7.json'),JSON.stringify({pid:process.pid,sessionId:ID(3)}));ok('opening a session in a terminal shows by itself',await until('[...document.querySelectorAll(".it")].some(e=>e.dataset.s==="live"&&e.innerText.includes("Üç"))'));await shot('states');fs.rmSync(P.join(C,'sessions/7.json'));ok('and closing it too',await until('![...document.querySelectorAll(".it")].some(e=>e.dataset.s==="live")'));
+
+  const low=await js(`const cv=document.createElement('canvas').getContext('2d',{willReadFrequently:true}),lum=c=>{cv.clearRect(0,0,1,1);cv.fillStyle=c;cv.fillRect(0,0,1,1);const [r,g,b]=[...cv.getImageData(0,0,1,1).data].slice(0,3).map(v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b},cr=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+    const e=document.querySelector('.it').cloneNode(true),R=document.documentElement,o=[R.dataset.theme,R.style.getPropertyValue('--c')],em=document.createElement('em');em.className='badge';e.querySelector('.go').prepend(em);document.querySelector('#list').append(e);let low=[99];
+    for(const t of ['light','dark'])for(const c of ['#5f7688','#2f6fd6','#0f8a8a','#4b8b3b','#c98a12','#d2603a','#c2477f','#7a57c2','#ffff00','#000000','#ffffff'])for(const on of ['it','it on','it shown'])for(const k of ['','ask','run','live','wait','new']){R.dataset.theme=t;R.style.setProperty('--c',c);e.className=on;e.dataset.s=k;const bg=getComputedStyle(e).backgroundColor;for(const x of [e.querySelector('b'),e.querySelector('.go>span'),...(k?[em]:[])]){const v=cr(getComputedStyle(x).color,bg==='rgba(0, 0, 0, 0)'?getComputedStyle(document.querySelector('#side')).backgroundColor:bg);if(v<low[0])low=[v,t,c,on,k,x.tagName]}}
+    e.remove();R.dataset.theme=o[0];R.style.setProperty('--c',o[1]);return low`);ok('coloured rows stay readable (4.5:1) in every colour',low[0]>=4.5,low);
 
   console.log('Permissions');
   await go(sv.url);await pick('Bir');await turn('bir');ok('a chat starts in Auto',mode()==='auto');
