@@ -7,8 +7,8 @@ import fs from 'fs';import P from 'path';import {randomBytes} from 'crypto';
 import * as C from './chat.mjs';import {DATA,UUID,liveIds} from './paths.mjs';
 const FILE=P.join(DATA,'links.json'),FEED=P.join(DATA,'feed.json'),TMP=P.join(DATA,'run'),rid=()=>randomBytes(6).toString('hex');
 export const known=new Map(); // session id -> {proj, cwd, name}; filled by the scan
-let emit=()=>{},settings=()=>({mode:'default'}),port=0;
-export const init=o=>{({emit,settings,port}=o);fs.rmSync(TMP,{recursive:true,force:true})};
+let emit=()=>{},port=0;
+export const init=o=>{({emit,port}=o);fs.rmSync(TMP,{recursive:true,force:true})};
 
 const REPORT=['done','asked','never'],str=(x,n)=>String(x??'').replace(/\s+/g,' ').trim().slice(0,n);
 const read=(f,d)=>{try{return JSON.parse(fs.readFileSync(f,'utf8'))}catch{return d}};
@@ -53,7 +53,7 @@ export function edit(b){
   else throw new Error('BADID');
   write(FILE,()=>db);push();
 }
-export function forget(id){delete db.chats[id];db.pairs=db.pairs.filter(p=>!p.includes(id));queue=queue.filter(q=>q.to!==id&&q.from!==id);known.delete(id);write(FILE,()=>db);push()}
+export function forget(id){delete db.chats[id];db.pairs=db.pairs.filter(p=>!p.includes(id));queue=queue.filter(q=>q.to!==id&&q.from!==id);known.delete(id);feed=feed.filter(e=>e.from!==id&&e.to!==id);write(FEED,()=>feed);write(FILE,()=>db);push()}
 
 // ---- what a linked chat is told ----
 const defuse=t=>String(t).replace(/<(\/?)(linked-chats|message-from-chat)/gi,'‹$1$2');
@@ -116,7 +116,8 @@ export async function pump(){
         const c=known.get(q.to);
         try{
           if(!fs.existsSync(c.cwd))throw new Error('NOCWD');
-          await run({id:q.to,cwd:c.cwd,mode:settings().mode,job:q.job,items});
+          // Always the mode that asks: a looser one that the user chose for one chat must not carry over to others.
+          await run({id:q.to,cwd:c.cwd,mode:'default',job:q.job,items});
         }catch(e){
           log({kind:'error',from:q.to,to:q.from,text:e.message});
           // Tell whoever asked, so that a job does not end without a word.

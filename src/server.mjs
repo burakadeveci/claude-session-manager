@@ -86,7 +86,7 @@ const srv=http.createServer(async(q,r)=>{
   }catch(e){if(r.headersSent){w({t:'fail',m:e.message});r.end()}else no(400,e.message)}
 });
 srv.listen(0,'127.0.0.1',()=>{
-  hub.init({emit,settings,port:srv.address().port});
+  hub.init({emit,port:srv.address().port});
   const url=`http://127.0.0.1:${srv.address().port}/?t=${TOK}`;
   if(process.env.OY_TEST)return console.log(url);
   openWindow(url,DATA).catch(e=>{console.error(e.message);process.exit(1)});

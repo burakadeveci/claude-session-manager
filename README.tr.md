@@ -36,7 +36,7 @@ Bir projenin sohbetlerini aynı klasöre koy: örneğin bir yönetici, bir araş
 
 - **Mesaj:** Bir sohbet diğerinden bir şey ister. O sohbet çalışır, cevabı kendiliğinden geri gider. Birkaç sohbete sorulduysa cevaplar birlikte döner.
 - **Not:** Bir sohbet neyi bitirdiğini ya da kararlaştırdığını kısaca yazar. Kimseyi çalıştırmaz; diğerleri sıradaki işlerinin başında okur. Her sohbetin iş bitince mi, yalnız sorulunca mı haber vereceğini ya da hiç vermeyeceğini sen seçersin.
-- **Söz sende:** Başka sohbetten gelen mesaj senin emrin sayılmaz, izin soruları yine sana gelir. Bir işte 10 otomatik mesajdan sonra (değiştirebilirsin) uygulama durup sana sorar. **Hepsini durdur** her şeyi bitirir.
+- **Söz sende:** Başka sohbetten gelen mesaj senin emrin sayılmaz, izin soruları yine sana gelir; başka sohbetin başlattığı işler dosya düzenlemesi için bile hep sorar. Bir işte 10 otomatik mesajdan sonra (değiştirebilirsin) uygulama durup sana sorar. **Hepsini durdur** her şeyi bitirir.
 - Aynı proje klasöründe çalışan sohbetler sırayla çalışır, birbirinin dosyasını ezmez. Araştırma gibi dosya değiştirmeyen işlerde aynı anda çalışmalarına izin verebilirsin.
 - Terminalde açık olan sohbet, mesajını orada kapatınca alır. Mesajlar yalnız uygulama açıkken iletilir.
 

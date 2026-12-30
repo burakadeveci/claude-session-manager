@@ -36,7 +36,7 @@ Put the chats of one project into a folder, such as a coordinator, a researcher 
 
 - **Message:** a chat asks another one for something. That chat runs, and its answer goes back by itself. If several were asked, their answers come back together.
 - **Note:** a chat leaves a short note on what it finished or decided. It starts nobody; the others read it at the start of their next turn. For each chat you choose whether it reports when work is done, only when asked, or never.
-- **You stay in charge:** a message from another chat is not treated as your order, and permission questions still come to you. After 10 automatic messages in one job (you can change this) the app stops and asks. **Stop all** ends everything.
+- **You stay in charge:** a message from another chat is not treated as your order, and permission questions still come to you: turns started by another chat always ask, even for file edits. After 10 automatic messages in one job (you can change this) the app stops and asks. **Stop all** ends everything.
 - Chats that work in the same project folder take turns, so they do not overwrite each other. For work that changes no files, such as research, you can let them run at the same time.
 - A chat that is open in a terminal gets its message once you close it there. Messages are only passed on while the app is open.
 

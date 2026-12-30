@@ -30,5 +30,5 @@ jobs:
           sh install.sh --own-node
           if [ "$RUNNER_OS" = macOS ]; then d="$HOME/Library/Application Support/OturumYoneticisi/app"; plutil -lint "$HOME/Applications/Session Manager.app/Contents/Info.plist"; test -s "$HOME/Applications/Session Manager.app/Contents/Resources/icon.icns"; else d="$HOME/.local/share/oturum-yoneticisi"; cat "$HOME/.local/share/applications/oturum-yoneticisi.desktop"; fi
           "$d/node-24.19.0/node" --version
-          OY_TEST=1 "$d/node-24.19.0/node" "$d/src/server.mjs" > out.txt & sleep 3; grep http://127.0.0.1 out.txt; kill %1 || true
+          OY_TEST=1 "$d/node-24.19.0/node" "$d/src/server.mjs" > out.txt & p=$!; sleep 3; grep http://127.0.0.1 out.txt; kill $p
           sh uninstall.sh; test ! -e "$d"

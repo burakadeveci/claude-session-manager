@@ -49,7 +49,7 @@ await main(async()=>{
   await pick('Silinecek');await btn('Sil','document.querySelector("#head")');ok('delete asks first',await js('return document.querySelector("#dlg").open')&&fs.existsSync(P.join(PR,ID(2)+'.jsonl')));await btn('Vazgeç');ok('Cancel deletes nothing',fs.existsSync(P.join(PR,ID(2)+'.jsonl')));
   await js(`for(const t of ['Silinecek','Adsız'])[...document.querySelectorAll('.it')].find(x=>x.innerText.includes(t)).querySelector('input').click()`);await btn('Sil','document.querySelector("#bulk")');
   fs.writeFileSync(P.join(C,'sessions','2.json'),JSON.stringify({pid:process.pid,sessionId:ID(4)})); // opened in a terminal after it was selected
-  await btn('Geri Dönüşüm Kutusu\'na taşı');ok('delete finishes',await until('/taşındı/.test(document.querySelector("#toast").textContent)',20000),await text('#toast'));
+  await btn((process.platform==='win32'?'Geri Dönüşüm':'Çöp')+' Kutusu\'na taşı');ok('delete finishes',await until('/taşındı/.test(document.querySelector("#toast").textContent)',20000),await text('#toast'));
   ok('the session and all its folders are gone',!fs.existsSync(P.join(PR,ID(2)+'.jsonl'))&&!fs.existsSync(P.join(PR,ID(2)))&&!fs.existsSync(P.join(C,'uploads',ID(2))));ok('a session opened meanwhile is kept',fs.existsSync(P.join(PR,ID(4)+'.jsonl'))&&(await text('#toast')).includes('Silinemeyen'));
   ok('other sessions are untouched',fs.existsSync(P.join(PR,ID(1)+'.jsonl'))&&fs.existsSync(P.join(C,'file-history',ID(1))));
   if(process.platform==='win32'){
