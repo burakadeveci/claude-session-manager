@@ -13,7 +13,7 @@ let tab='all',live=new Set(),scanning=null,list=[];
 
 const el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c.filter(x=>x!=null));return e};
 const B=(t,f,p={})=>el('button',{type:'button',textContent:t,onclick:f,...p});
-const ICON={side:'M3 4h18v16H3zM12 4v16',fold:'M3 4h18v16H3zM9 4v16M16 9l-3 3 3 3',unfold:'M3 4h18v16H3zM9 4v16M13 9l3 3-3 3',min:'M5 18h14',max:'M5 5h14v14H5z',unmax:'M8 8h11v11H8zM5 16V5h11',close:'M6 6l12 12M18 6L6 18',more:'M5 12h.01M12 12h.01M19 12h.01',add:'M12 5v14M5 12h14'};
+const ICON={side:'M3 4h18v16H3zM12 4v16',fold:'M3 4h18v16H3zM9 4v16M16 9l-3 3 3 3',unfold:'M3 4h18v16H3zM9 4v16M13 9l3 3-3 3',min:'M5 18h14',max:'M5 5h14v14H5z',unmax:'M8 8h11v11H8zM5 16V5h11',close:'M6 6l12 12M18 6L6 18',more:'M5 12h.01M12 12h.01M19 12h.01',add:'M12 5v14M5 12h14',grid:'M4 4h16v16H4zM12 4v16M4 12h16'};
 const icon=n=>{const v=document.createElementNS('http://www.w3.org/2000/svg','svg'),p=document.createElementNS(v.namespaceURI,'path');v.setAttribute('viewBox','0 0 24 24');v.setAttribute('aria-hidden','true');p.setAttribute('d',ICON[n]);v.append(p);return v};
 const IB=(n,t,f,p={})=>{const b=el('button',{type:'button',className:'ic',title:t,onclick:f,...p},icon(n));b.setAttribute('aria-label',t);return b};
 const press=(b,v)=>{b.setAttribute('aria-pressed',v);return b};
@@ -132,15 +132,19 @@ function mark(){
 }
 
 // ---- panes: several chats side by side ----
-// A pane is 'home', 'c:<session id>' or 'f:<folder id>'. cols = columns of stacked panes, each with a weight for its size.
-const P=new Map();let cols=[],mini=[],big=null,act=null,drag=null,side=BOOT.view?.side||360,closed=!!BOOT.view?.closed;
+// A pane is 'home', 'c:<session id>' or 'f:<folder id>' or 'e:<n>' (empty, to be filled).
+// The layout is a tree: a leaf {id, w} is a pane, a branch {dir:'row'|'col', kids, w} puts its kids side by side or below each other; w is the share of space.
+const P=new Map();let root=null,mini=[],big=null,act=null,drag=null,side=BOOT.view?.side||360,closed=!!BOOT.view?.closed;
 const sess=p=>{const s=S.get(p.key)||byId(p.sid);if(s)p.key=s.key;return s};
 const foldr=p=>H.folders.find(f=>f.id===p.fid);
-const exists=id=>id==='home'||(id.startsWith('c:')?!!byId(id.slice(2)):H.folders.some(f=>'f:'+f.id===id));
-const placed=()=>cols.flatMap(c=>c.rows.map(r=>r.id));
+const exists=id=>id==='home'||id.startsWith('e:')||(id.startsWith('c:')?!!byId(id.slice(2)):H.folders.some(f=>'f:'+f.id===id));
+const leaves=n=>!n?[]:n.kids?n.kids.flatMap(leaves):[n.id];
+const placed=()=>leaves(root);
+const find=(id,n=root,up=null)=>{if(!n)return null;if(!n.kids)return n.id===id?{n,up}:null;for(const k of n.kids){const f=find(id,k,n);if(f)return f}return null};
+const empty=()=>'e:'+Math.random().toString(36).slice(2,8);
 const visible=id=>big?big===id:placed().includes(id);
 const watching=sid=>document.hasFocus()&&visible('c:'+sid);
-const paneTitle=id=>id==='home'?L('Ana sayfa','Home'):id.startsWith('c:')?nameOf(id.slice(2)):H.folders.find(f=>'f:'+f.id===id)?.name||'';
+const paneTitle=id=>id==='home'?L('Ana sayfa','Home'):id.startsWith('e:')?L('Boş pencere','Empty window'):id.startsWith('c:')?nameOf(id.slice(2)):H.folders.find(f=>'f:'+f.id===id)?.name||'';
 // A chat that stood at its end stays there when its window changes size, or was hidden and lost its position.
 const sizes=new ResizeObserver(L=>{for(const {target:m} of L){const h=m.clientHeight;if(h&&!m.pane.hits&&(!m.was||m.end))m.scrollTop=1e9;m.was=h}});
 function make(id){
@@ -148,7 +152,7 @@ function make(id){
   p.h=el('header',{className:'ph',draggable:true,ondragstart(e){if(e.target.closest?.('button'))return e.preventDefault();drag={pane:id};e.dataTransfer.setData('text/x-pane',id);e.dataTransfer.effectAllowed='move'},ondragend:endDrag,ondblclick(e){if(!e.target.closest('button'))maximise(id)}});
   p.bar=el('div',{className:'acts row'});p.msgs=el('div',{className:'msgs',tabIndex:-1});
   p.el=el('section',{className:'pane',onpointerdown:()=>activate(id),onfocusin:()=>activate(id),
-    ondragover(e){const z=zone(p,e);if(!z)return;e.preventDefault();p.drop.className='drop '+z;p.drop.hidden=false},ondragleave(e){if(!p.el.contains(e.relatedTarget))p.drop.hidden=true},
+    ondragover(e){const z=zone(p,e);for(const q of P.values())if(q!==p)q.drop.hidden=true;$('edge').hidden=!z.startsWith('edge');p.drop.hidden=!z||z.startsWith('edge');if(!z)return;e.preventDefault();(p.drop.hidden?$('edge'):p.drop).className='drop '+z.replace('edge ','')},ondragleave(e){if(!p.el.contains(e.relatedTarget))p.drop.hidden=$('edge').hidden=true},
     ondrop(e){const z=zone(p,e);if(!z)return;e.preventDefault();const d=drag;endDrag();put2(d.pane||'c:'+d.sid,id,z)}},p.h,p.bar,p.msgs);
   p.drop=el('div',{hidden:true});p.el.dataset.id=id;
   if(p.sid){
@@ -166,32 +170,59 @@ function destroy(id){
   const s=S.get('new/'+p.sid);if(s&&!chats.has(p.sid)&&!p.txt.value){S.delete(s.key)} // a new chat that was never used
 }
 // Weights are kept around 1 on average, so that a removed pane's place is shared by the rest.
-const even=(a,k)=>{const t=a.reduce((x,y)=>x+y[k],0)/a.length;for(const x of a)x[k]=t>0?x[k]/t:1};
-function drop1(id){for(const c of cols)c.rows=c.rows.filter(r=>r.id!==id);cols=cols.filter(c=>c.rows.length);mini=mini.filter(x=>x!==id);if(big===id)big=null}
-function tidyCols(){if(!cols.length){cols=[{w:1,rows:[{id:'home',h:1}]}]}even(cols,'w');for(const c of cols)even(c.rows,'h');const v=placed();if(!v.includes(act))act=big||v.at(-1);
-  for(const id of [...v,...mini])if(!P.has(id))fresh(make(id),true);for(const id of [...P.keys()])if(!v.includes(id)&&!mini.includes(id))destroy(id)}
-function insert(id,at,z){
-  const ci=cols.findIndex(c=>c.rows.some(r=>r.id===at));if(ci<0){cols.push({w:1,rows:[{id,h:1}]});return}
-  const c=cols[ci],ri=c.rows.findIndex(r=>r.id===at),r=c.rows[ri];
-  if(z==='left'||z==='right'){c.w/=2;cols.splice(ci+(z==='right'),0,{w:c.w,rows:[{id,h:1}]})}
-  else{r.h/=2;c.rows.splice(ri+(z==='bottom'),0,{id,h:r.h})}
+const even=a=>{const t=a.reduce((x,y)=>x+y.w,0)/a.length;for(const x of a)x.w=t>0?x.w/t:1};
+// Removes empty branches, and joins a branch into its parent when both run the same way.
+function norm(n,keepIt=()=>true){
+  if(!n)return null;if(!n.kids)return keepIt(n.id)?n:null;
+  const kids=n.kids.map(k=>norm(k,keepIt)).filter(Boolean).flatMap(k=>{if(k.dir!==n.dir)return[k];const t=k.kids.reduce((x,y)=>x+y.w,0);return k.kids.map(g=>({...g,w:k.w*g.w/t}))});
+  if(kids.length<2)return kids[0]?{...kids[0],w:n.w}:null;even(kids);return{dir:n.dir,kids,w:n.w};
 }
-const slot=id=>{for(const c of cols)for(const r of c.rows)if(r.id===id)return r};
+function drop1(id){root=norm(root,x=>x!==id);mini=mini.filter(x=>x!==id);if(big===id)big=null}
+function settle(){
+  root=norm(root)||{id:'home',w:1};const v=placed();if(!v.includes(act))act=big||v.at(-1);
+  for(const id of [...v,...mini])if(!P.has(id))fresh(make(id),true);for(const id of [...P.keys()])if(!v.includes(id)&&!mini.includes(id))destroy(id);
+}
+const DIR={left:'row',right:'row',top:'col',bottom:'col'},before=z=>z==='left'||z==='top';
+// Splits the place of pane `at` in two and puts `id` on side `z`.
+function insert(id,at,z){
+  const f=find(at);if(!f){root={id,w:1};return}
+  const d=DIR[z],leaf={id,w:1};if(f.up?.dir===d){leaf.w=f.n.w/=2;f.up.kids.splice(f.up.kids.indexOf(f.n)+!before(z),0,leaf);return}
+  const old={...f.n,w:1};delete f.n.id;Object.assign(f.n,{dir:d,kids:before(z)?[leaf,old]:[old,leaf]});
+}
+// Puts `id` along a whole side of the window area.
+const edge=(id,z)=>{const old=root;if(!old){root={id,w:1};return}const n=old.dir===DIR[z]?old.kids.length:1,leaf={id,w:1/n};root={dir:DIR[z],w:1,kids:before(z)?[leaf,{...old,w:1}]:[{...old,w:1},leaf]}};
+const slot=id=>find(id)?.n;
 function put2(id,at,z){ // dropped `id` on pane `at`
-  if(!id||id===at||!exists(id))return;
-  if(z==='mid'){const a=slot(id),b=slot(at);if(a){a.id=at;b.id=id}else{drop1(id);b.id=id}}
-  else{drop1(id);insert(id,at,z)}
-  big=null;act=id;layout();
+  if(!id||!exists(id))return;const side=z.startsWith('edge ')&&z.slice(5);if(id===at&&!side)return;
+  if(z==='mid'){const a=slot(id),b=slot(at);if(a){a.id=at;b.id=id}else{mini=mini.filter(x=>x!==id);b.id=id}}
+  else{drop1(id);side?edge(id,side):insert(id,at,z)}
+  big=null;act=id;layout();draw();
+}
+// Two by two; with more than four windows, more rows of two. Free places wait to be filled.
+function grid(){
+  const v=placed().filter(x=>x!=='home'&&!x.startsWith('e:'));while(v.length<4||v.length%2)v.push(empty());
+  const rows=[];for(let i=0;i<v.length;i+=2)rows.push({dir:'row',w:1,kids:[{id:v[i],w:1},{id:v[i+1],w:1}]});
+  // Columns of windows rather than rows, so that one border moves a whole column.
+  root={dir:'row',w:1,kids:[0,1].map(k=>({dir:'col',w:1,kids:rows.map(r=>r.kids[k])}))};
+  big=null;const e=v.find(x=>x.startsWith('e:'));if(!v.includes(act)||e)act=e||act;layout();draw();
+}
+const split=(id,z)=>{const e=empty();big=null;insert(e,id,z);act=e;layout();draw()};
+function splitMenu(b,id){
+  const m=$('menu'),r=b.getBoundingClientRect(),it=(t,f)=>B(t,()=>{m.hidePopover();f()});
+  m.replaceChildren(it(L('Sağa böl','Split to the right'),()=>split(id,'right')),it(L('Aşağı böl','Split below'),()=>split(id,'bottom')),it(L('Dörde böl (2 × 2)','Four windows (2 × 2)'),grid));
+  m.showPopover();m.style.top=Math.min(r.bottom+4,innerHeight-m.offsetHeight-8)+'px';m.style.left=Math.max(8,Math.min(r.right-m.offsetWidth,innerWidth-m.offsetWidth-8))+'px';m.firstChild.focus();
 }
 function openPane(id,{beside=false,focus=true}={}){
   if(!exists(id))return;
   if(placed().includes(id)){if(big)big=id}
   else{
-    const wasMini=mini.includes(id);drop1(id);const v=placed(),a=act&&v.includes(act)?act:v.at(-1);
-    if(!v.length||(v.length===1&&v[0]==='home'))cols=[{w:1,rows:[{id,h:1}]}];
+    const wasMini=mini.includes(id);drop1(id);const v=placed(),a=act&&v.includes(act)?act:v.at(-1),free=a?.startsWith('e:')?a:v.find(x=>x.startsWith('e:'));
+    if(free&&(beside||wasMini||free===a)){slot(free).id=id;big=null}
+    else if(!v.length||(v.length===1&&v[0]==='home'))root={id,w:1};
     else if(beside||wasMini){
-      big=null;if((cols.length+1)*400<=$('work').clientWidth){insert(id,a,'right');for(const c of cols)c.w=1}
-      else{const c=[...cols].sort((x,y)=>x.rows.length-y.rows.length)[0];c.rows.push({id,h:1});for(const r of c.rows)r.h=1}
+      big=null;const n=root.dir==='row'?root.kids.length:1;
+      if(root.dir!=='col'&&(n+1)*400<=$('work').clientWidth){insert(id,a,'right');root=norm(root);if(root.kids.some(k=>k.id===id))for(const k of root.kids)k.w=1}
+      else{const R=x=>P.get(x).el.getBoundingClientRect(),t=[...v].sort((x,y)=>R(y).width*R(y).height-R(x).width*R(x).height)[0];insert(id,t,R(t).width>=800?'right':'bottom')}
     }else{slot(a).id=id;if(big)big=id}
   }
   act=id;document.body.classList.add('reading');layout();activate(id);if(focus&&P.get(id)?.sid&&!P.get(id).txt.disabled&&innerWidth>760)P.get(id).txt.focus({preventScroll:true});
@@ -199,23 +230,23 @@ function openPane(id,{beside=false,focus=true}={}){
 const closePane=id=>{const s=chats.get(id.slice(2));drop1(id);layout();draw();if(s&&!s.over)toast(L('Pencere kapandı. Sohbet arka planda sürüyor.','The window is closed. The chat goes on in the background.'))};
 const minimise=id=>{drop1(id);mini.push(id);layout()};
 const maximise=id=>{big=big===id?null:id;act=id;layout()};
-function move(id,dir){
-  const ci=cols.findIndex(c=>c.rows.some(r=>r.id===id)),c=cols[ci],ri=c.rows.findIndex(r=>r.id===id);
-  if(dir==='up'||dir==='down'){const j=ri+(dir==='down'?1:-1);if(c.rows[j])[c.rows[ri],c.rows[j]]=[c.rows[j],c.rows[ri]];else return}
-  else{
-    const j=ci+(dir==='right'?1:-1);
-    if(c.rows.length>1){const r=c.rows.splice(ri,1)[0];r.h=1;cols.splice(dir==='right'?ci+1:ci,0,{w:c.w/2,rows:[r]});c.w/=2}
-    else if(cols[j]){[cols[ci],cols[j]]=[cols[j],cols[ci]]}else return;
-  }
-  layout();
+// Changes places with the neighbour on that side; without one, moves along that whole side.
+function move(id,z){
+  const R=x=>P.get(x).el.getBoundingClientRect(),m=R(id),h=DIR[z]==='row',lap=r=>h?Math.min(r.bottom,m.bottom)-Math.max(r.top,m.top):Math.min(r.right,m.right)-Math.max(r.left,m.left),
+    gap=r=>z==='left'?m.left-r.right:z==='right'?r.left-m.right:z==='top'?m.top-r.bottom:r.top-m.bottom;
+  const n=placed().filter(x=>x!==id&&gap(R(x))>-2&&lap(R(x))>0).sort((a,b)=>gap(R(a))-gap(R(b))||lap(R(b))-lap(R(a)))[0];
+  if(n)put2(id,n,'mid');else put2(id,id,'edge '+z);
 }
 function zone(p,e){
-  if(!drag||drag.pane===p.id)return'';if(![...e.dataTransfer.types].some(t=>t==='text/x-session'||t==='text/x-pane'))return'';
-  const b=p.el.getBoundingClientRect(),x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height,d=[['left',x],['right',1-x],['top',y],['bottom',1-y]].sort((a,b)=>a[1]-b[1])[0];
-  return p.id==='home'?'mid':d[1]<.28?d[0]:'mid';
+  if(!drag||![...e.dataTransfer.types].some(t=>t==='text/x-session'||t==='text/x-pane'))return'';
+  const near2=(b,x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height)=>[['left',x,x*b.width],['right',1-x,(1-x)*b.width],['top',y,y*b.height],['bottom',1-y,(1-y)*b.height]];
+  if(placed().length>1&&!big){const o=near2($('work').getBoundingClientRect()).sort((a,b)=>a[2]-b[2])[0];if(o[2]<14)return'edge '+o[0]}
+  if(drag.pane===p.id)return'';const d=near2(p.el.getBoundingClientRect()).sort((a,b)=>a[1]-b[1])[0];
+  return p.id==='home'||p.id.startsWith('e:')?'mid':d[1]<.28?d[0]:'mid';
 }
-function endDrag(){drag=null;for(const p of P.values())p.drop.hidden=true}
-function gutter(vert,a,b,k,ea,eb){
+function endDrag(){drag=null;$('edge').hidden=true;for(const p of P.values())p.drop.hidden=true}
+function gutter(vert,a,b,ea,eb){
+  const k='w';
   const g=el('div',{className:'gut'+(vert?'':' h'),tabIndex:0,title:L('Sürükleyerek boyutlandır, çift tıklayınca eşitle','Drag to resize, double-click to make equal')});g.setAttribute('role','separator');g.setAttribute('aria-orientation',vert?'vertical':'horizontal');g.setAttribute('aria-label',L('Pencere sınırı','Window border'));
   const dim=vert?'width':'height',set2=f=>{const t=a[k]+b[k];f=Math.min(.9,Math.max(.1,f));a[k]=t*f;b[k]=t-a[k];ea.style.flexGrow=a[k];eb.style.flexGrow=b[k];g.setAttribute('aria-valuenow',Math.round(f*100));keep()};g.setAttribute('aria-valuenow',Math.round(100*a[k]/(a[k]+b[k])));
   g.onpointerdown=e=>{e.preventDefault();g.setPointerCapture(e.pointerId);const ra=ea.getBoundingClientRect(),rb=eb.getBoundingClientRect(),t=ra[dim]+rb[dim],o=vert?ra.left:ra.top;g.onpointermove=m=>set2(((vert?m.clientX:m.clientY)-o)/t);g.onpointerup=g.onpointercancel=()=>g.onpointermove=null};
@@ -224,12 +255,12 @@ function gutter(vert,a,b,k,ea,eb){
   return g;
 }
 function layout(){
-  tidyCols();const f=document.activeElement,top=new Map([...P].map(([k,p])=>[k,p.sid&&!p.hits&&near(p)?1e9:p.msgs.scrollTop]));
-  if(big)$('work').replaceChildren(el('div',{className:'col'},P.get(big).el));
-  else{
-    const E=cols.map(c=>{const e=el('div',{className:'col'}),q=c.rows.map(r=>{const x=P.get(r.id).el;x.style.flexGrow=r.h;return x});e.style.flexGrow=c.w;q.forEach((x,i)=>e.append(...(i?[gutter(false,c.rows[i-1],c.rows[i],'h',q[i-1],x)]:[]),x));return e});
-    $('work').replaceChildren(...E.flatMap((e,i)=>i?[gutter(true,cols[i-1],cols[i],'w',E[i-1],e),e]:[e]));
-  }
+  settle();const f=document.activeElement,top=new Map([...P].map(([k,p])=>[k,p.sid&&!p.hits&&near(p)?1e9:p.msgs.scrollTop]));
+  const show=n=>{
+    if(!n.kids){const e=P.get(n.id).el;e.style.flexGrow=n.w;return e}
+    const e=el('div',{className:'split '+(n.dir==='row'?'across':'down')}),E=n.kids.map(show);e.style.flexGrow=n.w;E.forEach((x,i)=>e.append(...(i?[gutter(n.dir==='row',n.kids[i-1],n.kids[i],E[i-1],x)]:[]),x));return e;
+  };
+  $('work').replaceChildren(big?P.get(big).el:show(root),$('edge'));
   for(const [k,t] of top)if(P.has(k)&&k!=='home')P.get(k).msgs.scrollTop=t;
   if(f?.isConnected&&f!==document.activeElement&&$('work').contains(f))f.focus({preventScroll:true});
   $('dock').hidden=!mini.length;$('dock').replaceChildren(...mini.map(id=>{const s=id.startsWith('c:')&&byId(id.slice(2)),k=s?state(s):'',b=el('button',{type:'button',className:'dk',onclick:()=>openPane(id)},badge(k),el('span',{textContent:paneTitle(id)}));b.dataset.s=k;b.title=L('Pencereyi geri getir','Bring the window back');return b}));
@@ -241,10 +272,12 @@ function activate(id){
 function marks(){for(const [k,p] of P)p.el.classList.toggle('act',k===act);const v=placed();for(const e of $('list').querySelectorAll('[data-p]')){e.classList.toggle('on',e.dataset.p===act);e.classList.toggle('shown',v.includes(e.dataset.p))}}
 let kt;const keep=()=>{clearTimeout(kt);kt=setTimeout(()=>{if($('app').hidden)return;
   const win={w:outerWidth,h:outerHeight,max:outerWidth>=screen.availWidth&&outerHeight>=screen.availHeight};
-  api('view',{cols:cols.map(c=>({w:c.w,rows:c.rows.filter(r=>!byId(r.id.slice(2))?.draft)})).filter(c=>c.rows.length),mini:mini.filter(id=>!byId(id.slice(2))?.draft),act,side,closed,shut:[...shut],win}).catch(()=>{})},400)};
+  api('view',{root:norm(structuredClone(root),id=>!byId(id.slice(2))?.draft),mini:mini.filter(id=>!byId(id.slice(2))?.draft),act,side,closed,shut:[...shut],win}).catch(()=>{})},400)};
 function restore(){
   const v=BOOT.view||{},seen=new Set(),good=id=>typeof id==='string'&&exists(id)&&!seen.has(id)&&!!seen.add(id),n=x=>x>0&&x<100?x:1;
-  try{cols=(v.cols||[]).map(c=>({w:n(c.w),rows:c.rows.filter(r=>good(r.id)).map(r=>({id:r.id,h:n(r.h)}))})).filter(c=>c.rows.length);mini=(v.mini||[]).filter(good)}catch{cols=[];mini=[]}
+  const old=v.cols&&{dir:'row',w:1,kids:v.cols.map(c=>({dir:'col',w:c.w,kids:c.rows.map(r=>({id:r.id,w:r.h}))}))}; // version 1.2.0
+  const load=(x,d=0)=>!x||d>12?null:Array.isArray(x.kids)?{dir:x.dir==='col'?'col':'row',w:n(x.w),kids:x.kids.map(k=>load(k,d+1)).filter(Boolean)}:good(x.id)?{id:x.id,w:n(x.w)}:null;
+  try{root=norm(load(v.root||old));mini=(v.mini||[]).filter(good)}catch{root=null;mini=[]}
   act=v.act;layout();
 }
 function prune(){const v=[...placed(),...mini].filter(id=>!exists(id));for(const id of v)drop1(id);if(v.length)layout()}
@@ -257,6 +290,7 @@ function attention(){
   const n=[...chats.values()].filter(c=>!c.over&&c.asks.size).length+H.paused.length;document.title=(n?`(${n}) `:'')+L('Oturum Yöneticisi','Session Manager');
   $('strip').querySelector('.cnt')?.remove();if(n&&closed)$('strip').append(el('button',{type:'button',className:'cnt',textContent:n,title:L(`${n} iş senden cevap bekliyor`,`${n} waiting for you`),onclick(){closed=false;sideBar()}}));
 }
+const blank=()=>el('div',{className:'blank'},el('p',{textContent:L('Soldan bir oturum seç ya da buraya sürükle.','Pick a session on the left, or drag one here.')}),B(L('Yeni sohbet','New chat'),newChat));
 function home(){
   const li=a=>el('ul',{},...a.map(x=>el('li',{textContent:x})));
   return el('div',{className:'home'},
@@ -265,7 +299,7 @@ function home(){
     el('h3',{textContent:L('Buradan yapabildiklerin','What you can do here')}),
     li([L('Oturumları bulmak, okumak, yeniden adlandırmak ve Geri Dönüşüm Kutusu\'na taşımak.','Find, read and rename sessions, and move them to the Recycle Bin.'),
       L('Bir oturumda sohbete devam etmek. Neyi sormadan yapabileceğini izin ayarı belirler; mesaj kutusunun altından, klasörden ya da Ayarlar\'dan seçersin.','Continue the chat in a session. The permission setting decides what it may do without asking; choose it below the message box, in the folder or in Settings.'),
-      L('Birkaç sohbeti yan yana açmak. Listede sağdaki düğmeye bas ya da oturumu sağ tarafa sürükle. Pencerenin başlığından tutup yerini, kenarından tutup boyutunu değiştir. Pencereyi kapatmak sohbeti durdurmaz.','Open several chats side by side. Press the button at the right of a session, or drag it over here. Move a window by its title and resize it at its border. Closing a window does not stop the chat.'),
+      L('Birkaç sohbeti yan yana açmak. Listede sağdaki düğmeye bas ya da oturumu sağ tarafa sürükle. Pencerenin başlığındaki Böl düğmesiyle sağa, aşağı ya da dörde bölebilirsin. Başlığından tutup yerini, kenarından tutup boyutunu değiştir. Pencereyi kapatmak sohbeti durdurmaz.','Open several chats side by side. Press the button at the right of a session, or drag it over here. The Split button in a window\'s title splits it to the right, below or into four. Move a window by its title and resize it at its border. Closing a window does not stop the chat.'),
       L('Oturumları klasörlere ayırmak: listeden sürükle ya da seçip Klasöre taşı\'ya bas.','Sort sessions into folders: drag them in the list, or select them and press Move to folder.'),
       L('Sohbetleri birbiriyle konuşturmak. Aynı klasördekiler kendiliğinden bağlıdır; ayrı duran ikisini Eşleştir ile bağlarsın. Bir sohbet diğerinden iş isteyebilir ya da herkese kısa not bırakabilir. Otomatik mesajlar sınıra gelince durur ve sana sorulur.','Let chats talk to each other. Those in one folder are linked by themselves; link any other two with Link. A chat can ask another for work, or leave a short note for all. Automatic messages stop at a limit and you are asked.'),
       L('/compact gibi menü açmayan komutları ve kendi skill\'lerini mesaj kutusundan çalıştırmak.','Run commands that open no menu, such as /compact, and your own skills from the message box.')]),
@@ -284,16 +318,16 @@ function home(){
 // Title bar and buttons of a pane.
 function headOf(p){
   const many=placed().length+mini.length>1,s=p.sid&&sess(p),k=s?state(s):'',single=!many&&p.id!=='home';p.el.dataset.s=k;
-  const sig=JSON.stringify([paneTitle(p.id),k,many,big===p.id,p.acts,tr,s&&[locked(s),s.cwd,s.at,s.n,folderOf(s.id)?.name,peersOf(s.id).map(nameOf)],cols.map(c=>c.rows.length)]);if(p.hs===sig)return;p.hs=sig;
+  const sig=JSON.stringify([paneTitle(p.id),k,many,big===p.id,p.acts,tr,s&&[locked(s),s.cwd,s.at,s.n,folderOf(s.id)?.name,peersOf(s.id).map(nameOf)]]);if(p.hs===sig)return;p.hs=sig;
   const foc=p.h.contains(document.activeElement)&&document.activeElement.title,open=p.acts??single,t=(n,a,f,x)=>IB(n,a,f,x);
-  p.h.classList.toggle('lone',p.id==='home'&&!many);
   p.h.replaceChildren(B(L('Listeye dön','Back to list'),()=>document.body.classList.remove('reading'),{className:'back'}),el('h2',{textContent:paneTitle(p.id)}),badge(k)||'',el('span',{className:'grow'}),
     ...(p.sid?[t('more',L('Sohbetin işlemleri','Chat actions'),()=>{p.acts=!open;headOf(p)},{ariaExpanded:String(open)})]:[]),
-    ...(many?[t('min',L('Küçült','Minimise'),()=>minimise(p.id)),t(big===p.id?'unmax':'max',big===p.id?L('Eski boyuna döndür','Restore size'):L('Tam boy yap','Maximise'),()=>maximise(p.id))]:[]),
+    t('grid',L('Pencereyi böl','Split the window'),e=>splitMenu(e.currentTarget,p.id),{ariaHasPopup:'menu'}),
+    ...(many?[...(p.id.startsWith('e:')?[]:[t('min',L('Küçült','Minimise'),()=>minimise(p.id))]),t(big===p.id?'unmax':'max',big===p.id?L('Eski boyuna döndür','Restore size'):L('Tam boy yap','Maximise'),()=>maximise(p.id))]:[]),
     ...(p.id!=='home'||many?[t('close',L('Pencereyi kapat','Close window'),()=>closePane(p.id))]:[]));
   if(foc)[...p.h.querySelectorAll('button')].find(b=>b.title===foc)?.focus();
   p.bar.hidden=!(p.sid&&open);if(p.bar.hidden||!s)return;
-  const lk=locked(s),c=cols.find(c=>c.rows.some(r=>r.id===p.id));
+  const lk=locked(s);
   p.bar.replaceChildren(el('div',{className:'small full',textContent:`${s.first?day(s.first)+' – ':''}${s.draft?'':day(s.at)+' · '}${s.cwd||s.proj} · ${s.id.slice(0,8)}`}),
     ...(peersOf(s.id).length?[el('div',{className:'small full linked',textContent:L('Bağlı sohbetler: ','Linked chats: ')+peersOf(s.id).map(nameOf).join(', ')})]:[]),
     B(L('Terminalde devam et','Continue in terminal'),()=>api('resume',ref(s)).then(()=>toast(L('Terminal açılıyor.','Opening the terminal.')),e=>toast(say(e),8000)),{disabled:lk}),
@@ -301,7 +335,7 @@ function headOf(p){
     B(L('Klasör','Folder')+': '+(folderOf(s.id)?.name||L('yok','none')),()=>moveTo([s.id])),B(L('Eşleştir','Link'),()=>pairs(s)),
     B(L('Metni kopyala','Copy text'),()=>copy('# '+title(sess(p))+'\n\n'+sess(p).msgs.filter(m=>m.t).map(m=>`**${WHO(m)[m.r]}** (${day(m.ts)})\n\n${m.t}`).join('\n\n---\n\n'),L('Konuşma Markdown olarak kopyalandı.','Copied the conversation as Markdown.'))),
     B(L('Dosyayı göster','Show file'),()=>api('reveal',ref(s)).catch(e=>toast(say(e))),{disabled:!!s.draft}),B(L('Sil','Delete'),()=>ask([sess(p)]),{className:'del',disabled:lk}),
-    ...(many&&!big&&c?[...(cols.length>1||c.rows.length>1?[B(L('Sola taşı','Move left'),()=>move(p.id,'left')),B(L('Sağa taşı','Move right'),()=>move(p.id,'right'))]:[]),...(c.rows.length>1?[B(L('Yukarı taşı','Move up'),()=>move(p.id,'up')),B(L('Aşağı taşı','Move down'),()=>move(p.id,'down'))]:[])]:[]));
+    ...(placed().length>1&&!big?[B(L('Sola taşı','Move left'),()=>move(p.id,'left')),B(L('Sağa taşı','Move right'),()=>move(p.id,'right')),B(L('Yukarı taşı','Move up'),()=>move(p.id,'top')),B(L('Aşağı taşı','Move down'),()=>move(p.id,'bottom'))]:[]));
 }
 // Redraws a pane only where something changed, so that reading in one is not disturbed by work in another.
 function fresh(p,open){
@@ -311,7 +345,7 @@ function fresh(p,open){
 }
 function read(p,open){
   const s=p.sid&&sess(p),box=p.msgs;
-  if(!s){const t=box.scrollTop;box.replaceChildren(p.fid?folderPage(foldr(p)):home());box.scrollTop=open?0:t;if(p.fid)feed(p);return}
+  if(!s){const t=box.scrollTop;box.replaceChildren(p.fid?folderPage(foldr(p)):p.id==='home'?home():blank());box.scrollTop=open?0:t;if(p.fid)feed(p);return}
   const c=chats.get(s.id),keep=box.scrollTop;p.chat=c;
   // While a turn runs, its own box shows it; what the file already holds of it is left out.
   const all=c?s.msgs.filter(m=>!m.ts||m.ts<c.ts):s.msgs,q=Q(),hits=q?all.filter(m=>fold(m.t).includes(q)):[],f=!!(q&&p.only&&hits.length&&!c),A=f?hits:all,from=Math.max(0,A.length-p.shown),out=[];p.hits=f;

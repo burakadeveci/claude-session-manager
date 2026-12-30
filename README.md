@@ -11,7 +11,7 @@ A small desktop app for Windows, macOS and Linux that lists your [Claude Code](h
 - **Find:** search the titles and the full text of every conversation, sort by date, size or length, and filter open, empty and old sessions.
 - **Read:** the whole conversation, with tables and code, without the tool noise.
 - **Continue or start:** write a message and the reply streams in the same window, saved to the same session. Start new chats in any project folder, or continue in a terminal with one click.
-- **Side by side:** open several chats at once. Move the windows by their titles, resize, minimise or maximise them. Your layout is still there next time.
+- **Side by side:** open several chats at once. Split any window to the right or below, or get four with one click. Move the windows by their titles, resize, minimise or maximise them. Your layout is still there next time.
 - **See who needs you:** chats that wait for your permission move to the top, with a sound and a notification. Chats that are replying, open in a terminal, in line or have an unread reply each have their own colour.
 - **Permissions:** choose how much Claude may do without asking, in general, per folder or per chat.
 - **Folders:** drag sessions into folders. Files are not moved.

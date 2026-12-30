@@ -4,7 +4,7 @@ import {T,C,W,PR,ID,zz,ok,mk,env,boot,errs,cdp,js,until,btn,text,has,pick,type,s
 let reply=[404,''];const web=http.createServer((q,r)=>{r.writeHead(reply[0]);r.end(reply[1])});await new Promise(r=>web.listen(0,'127.0.0.1',r));env.OY_LATEST=`http://127.0.0.1:${web.address().port}/`;
 const NAME=['','Bir','İki','Üç','Dört'];for(const i of[1,2,3,4])mk(ID(i),NAME[i],Array.from({length:30},(_,k)=>[k%2?'assistant':'user',k%2?[{type:'text',text:`cevap ${k} `.repeat(30)}]:`soru ${k} ${NAME[i]}`]));
 const log=f=>{try{return fs.readFileSync(P.join(C,f),'utf8').trim().split('\n').map(l=>JSON.parse(l))}catch{return[]}},mode=()=>{const a=log('calls.log').at(-1).a;return a[a.indexOf('--permission-mode')+1]};
-const shape=()=>js(`return [...document.querySelectorAll('.col')].map(c=>[...c.querySelectorAll('.pane')].map(p=>p.querySelector('h2').textContent).join('/')).join(' | ')`);
+const shape=()=>js(`const f=(e,up)=>{if(e.matches('.pane'))return e.querySelector('h2').textContent;const r=e.matches('.across'),t=[...e.children].filter(x=>x.matches('.pane,.split')).map(x=>f(x,e)).join(r?' | ':'/');return r&&up?'('+t+')':t};return f(document.querySelector('#work').firstChild)`);
 const pane=t=>`[...document.querySelectorAll('.pane')].find(p=>p.querySelector('h2').textContent===${JSON.stringify(t)})`;
 const tool=(t,b)=>js(`${pane(t)}.querySelector('.ph [aria-label="${b}"]').click()`);
 const beside=t=>js(`[...document.querySelectorAll('.it')].find(b=>b.innerText.includes(${JSON.stringify(t)})).querySelector('.ic').click()`);
@@ -25,11 +25,12 @@ await main(async()=>{
   ok('each opens at its end',await js('return [...document.querySelectorAll(".msgs")].every(m=>m.scrollHeight-m.scrollTop-m.clientHeight<5)'));
   await js(`${pane('Bir')}.querySelector('[aria-label="Sohbetin işlemleri"]').click()`);await zz(200);ok('and stays there when its size changes',await js(`const m=${pane('Bir')}.querySelector('.msgs');return m.scrollHeight-m.scrollTop-m.clientHeight<5`));await js(`${pane('Bir')}.querySelector('[aria-label="Sohbetin işlemleri"]').click();document.querySelector('.act .ph').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));${pane('Üç')}.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))`);
   await pick('Dört');ok('a plain click uses the active window',(await shape())==='Bir | İki | Dört',await shape());
-  await drag(pane('Dört')+'.querySelector(".ph")',pane('Bir'),.5,.95);ok('a window can be dropped below another',(await shape())==='Bir/Dört | İki',await shape());
-  await drag(pane('İki')+'.querySelector(".ph")',pane('Bir'),.02,.5);ok('or to its left',(await shape())==='İki | Bir/Dört',await shape());
+  await drag(pane('Dört')+'.querySelector(".ph")',pane('Bir'),.5,.85);ok('a window can be dropped below another',(await shape())==='Bir/Dört | İki',await shape());
+  await drag(pane('İki')+'.querySelector(".ph")',pane('Bir'),.08,.5);ok('or to its left, splitting only that one',(await shape())==='(İki | Bir)/Dört',await shape());
+  await drag(pane('İki')+'.querySelector(".ph")',pane('Dört'),.005,.5);ok('at the very edge it takes the whole side',(await shape())==='İki | Bir/Dört',await shape());
   await drag(pane('İki')+'.querySelector(".ph")',pane('Dört'),.5,.5);ok('or change places with it',(await shape())==='Dört | Bir/İki',await shape());
   await drag('[...document.querySelectorAll(".it")].find(b=>b.innerText.includes("Üç"))',pane('Dört'),.5,.05);ok('a session can be dragged from the list to a place',(await shape())==='Üç/Dört | Bir/İki',await shape());
-  const w0=await js(`return ${pane('Üç')}.offsetWidth`),box=await js('const r=document.querySelector("#work>.gut").getBoundingClientRect();return[r.left+3,r.top+200]');
+  const w0=await js(`return ${pane('Üç')}.offsetWidth`),box=await js('const r=document.querySelector("#work .gut:not(.h)").getBoundingClientRect();return[r.left+3,r.top+200]');
   const mouse=(type,x,y)=>cdp('Input.dispatchMouseEvent',{type,x,y,button:'left',buttons:type==='mouseReleased'?0:1,clickCount:1});await mouse('mousePressed',...box);await mouse('mouseMoved',box[0]+150,box[1]);await mouse('mouseReleased',box[0]+150,box[1]);
   const w1=await js(`return ${pane('Üç')}.offsetWidth`);ok('dragging a border resizes',Math.abs(w1-w0-150)<8,[w0,w1]);
   await tool('Bir','Küçült');ok('a window can be minimised',(await shape())==='Üç/Dört | İki'&&(await text('#dock')).includes('Bir'));
@@ -37,6 +38,18 @@ await main(async()=>{
   await js(`document.querySelector('#dock button').click()`);ok('a minimised window comes back',(await shape()).includes('Bir')&&await js('return document.querySelector("#dock").hidden'),await shape());
   await js(`${pane('Bir')}.querySelector('.txt').value='yarım kalan'`);await tool('Bir','Pencereyi kapat');await tool('Dört','Pencereyi kapat');ok('windows close',(await shape())==='Üç | İki',await shape());
   await beside('Bir');ok('a half-written message is kept',await js(`return ${pane('Bir')}.querySelector('.txt').value`)==='yarım kalan');await js(`${pane('Bir')}.querySelector('.txt').value=''`);
+
+  console.log('Splitting');
+  const menu=async(t,b)=>{await tool(t,'Pencereyi böl');await btn(b,'document.querySelector("#menu")')};
+  await tool('Bir','Pencereyi kapat');await tool('İki','Pencereyi kapat');await menu('Üç','Sağa böl');ok('a window splits to the right',(await shape())==='Üç | Boş pencere',await shape());
+  await menu('Boş pencere','Aşağı böl');ok('and that half splits below',(await shape())==='Üç | Boş pencere/Boş pencere',await shape());await pick('Bir');await beside('İki');ok('sessions fill the empty places',(await shape()).split(/ \| |\//).sort().join()==='Bir,Üç,İki',await shape());
+  await menu('Üç','Dörde böl (2 × 2)');ok('four windows, two by two',/^[^|/]+\/[^|/]+ \| [^|/]+\/[^|/]+$/.test(await shape())&&(await shape()).includes('Boş pencere'),await shape());
+  const eq=await js('const r=[...document.querySelectorAll(".pane")].map(p=>p.getBoundingClientRect());const w=document.querySelector("#work").getBoundingClientRect();return r.length===4&&r[0].height>w.height*.45&&r[0].width>w.width*.45&&r.every(a=>Math.abs(a.width-r[0].width)<3&&Math.abs(a.height-r[0].height)<3)');ok('all the same size and filling the page',eq===true,eq);await pick('Dört');ok('the fourth place is filled',!(await shape()).includes('Boş'),await shape());await shot('four');
+  await tool('Dört','Pencereyi kapat');const wk='document.querySelector("#work")';await js(`const a=${pane('Bir')}.querySelector('.ph'),w=${wk}.getBoundingClientRect(),t=document.elementFromPoint(w.left+w.width*.75,w.top+8).closest('.pane'),d=new DataTransfer(),o={dataTransfer:d,bubbles:true,cancelable:true,clientX:w.left+w.width*.75,clientY:w.top+8};a.dispatchEvent(new DragEvent('dragstart',o));t.dispatchEvent(new DragEvent('dragover',o));t.dispatchEvent(new DragEvent('drop',o));a.dispatchEvent(new DragEvent('dragend',o))`);
+  const s1=await shape();ok('one can lie across the top, with two below',/^Bir\/\((Üç \| İki|İki \| Üç)\)$/.test(s1)||/^Bir\//.test(s1)&&!s1.includes('|'),s1);
+  if(!s1.includes('|')){await tool('Üç','Sohbetin işlemleri');await js(`[...${pane('Üç')}.querySelectorAll('button')].find(b=>b.textContent==='Sağa taşı').click()`)}
+  await zz(300);const en=await js('return [...document.querySelectorAll(".pane")].map(p=>{const m=p.querySelector(".msgs"),r=p.getBoundingClientRect(),w=document.querySelector("#work").getBoundingClientRect();return m.scrollHeight-m.scrollTop-m.clientHeight<60&&r.bottom<=w.bottom+1&&r.right<=w.right+1})');ok('every chat still shows its end',en.length===3&&en.every(Boolean),en);await shot('nested');const s2=await shape();await zz(700);await go(sv.url);ok('a nested layout is remembered',(await shape())===s2,[s2,await shape()]);
+  await js(`for(const b of [...document.querySelectorAll('.ph [aria-label="Pencereyi kapat"]')])b.isConnected&&b.click()`);await until(has('.act h2','Ana sayfa'));await pick('Üç');await beside('İki');await beside('Bir');
 
   console.log('At the same time');
   await write('Üç','SLOW LONG');await write('İki','SLOW LONG');await write('Bir','SLOW LONG');ok('three chats run at once',await until('document.querySelectorAll(".pane[data-s=run]").length===3&&[...document.querySelectorAll(".pane")].every(p=>p.innerText.includes("uzun cevap uzun"))')); await shot('running');

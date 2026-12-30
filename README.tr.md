@@ -11,7 +11,7 @@
 - **Bul:** Başlıklarda ve bütün konuşmaların içinde ara; tarihe, boyuta ya da uzunluğa göre sırala; açık, boş ve eski oturumları süz.
 - **Oku:** Konuşmanın tamamı, tabloları ve kodlarıyla.
 - **Sürdür ya da başlat:** Mesaj yaz, cevap aynı pencerede aksın ve aynı oturuma kaydedilsin. İstediğin proje klasöründe yeni sohbet aç ya da tek tıkla terminalde devam et.
-- **Yan yana:** Birkaç sohbeti aynı anda aç. Pencereleri başlığından tutup taşı, boyutlandır, küçült, tam boy yap. Düzenin bir sonraki açılışta aynı kalır.
+- **Yan yana:** Birkaç sohbeti aynı anda aç. İstediğin pencereyi sağa ya da aşağı böl, tek tıkla dörtlü düzene geç. Pencereleri başlığından tutup taşı, boyutlandır, küçült, tam boy yap. Düzenin bir sonraki açılışta aynı kalır.
 - **Seni bekleyeni gör:** İzin bekleyen sohbetler ses ve bildirimle en üste çıkar. Yazan, terminalde açık olan, sırada bekleyen ve okunmamış cevabı olan sohbetlerin her birinin kendi rengi vardır.
 - **İzinler:** Claude'un sormadan neler yapabileceğini genel olarak, klasöre ya da sohbete göre seç.
 - **Klasörler:** Oturumları klasörlere sürükle. Dosyaların yeri değişmez.
