@@ -7,8 +7,8 @@ import fs from 'fs';import P from 'path';import {randomBytes} from 'crypto';
 import * as C from './chat.mjs';import {DATA,UUID,liveIds} from './paths.mjs';
 const FILE=P.join(DATA,'links.json'),FEED=P.join(DATA,'feed.json'),TMP=P.join(DATA,'run'),rid=()=>randomBytes(6).toString('hex');
 export const known=new Map(); // session id -> {proj, cwd, name}; filled by the scan
-let emit=()=>{},port=0;
-export const init=o=>{({emit,port}=o);fs.rmSync(TMP,{recursive:true,force:true})};
+let emit=()=>{},settings=()=>({start:'default'}),port=0;
+export const init=o=>{({emit,settings,port}=o);fs.rmSync(TMP,{recursive:true,force:true})};
 
 const REPORT=['done','asked','never'],str=(x,n)=>String(x??'').replace(/\s+/g,' ').trim().slice(0,n);
 const read=(f,d)=>{try{return JSON.parse(fs.readFileSync(f,'utf8'))}catch{return d}};
@@ -24,6 +24,10 @@ export const flush=()=>{for(const f of[...dirty.keys()])save(f,0)};
 const db={folders:[],chats:{},pairs:[],limit:10,...read(FILE,{})};let feed=read(FEED,[]);
 const chat=id=>db.chats[id]||={folder:null,role:'',report:'done',seen:0};
 let queue=[];const jobs=new Map(),keys=new Map(); // jobs: id -> {n, max, paused}; keys: tool key -> {sid, job, sent}
+
+const mode=m=>C.MODES.includes(m)?m:null;
+// A chat's own choice comes first, then its folder's, then the general setting.
+export const modeOf=id=>{const c=db.chats[id];return mode(c?.mode)||mode(db.folders.find(f=>f.id===c?.folder)?.mode)||settings().start};
 
 // ---- who can talk to whom ----
 export function peers(id){
@@ -43,11 +47,11 @@ const log=e=>{feed.push({ts:Date.now(),...e,text:String(e.text).slice(0,4000)});
 
 export function edit(b){
   const f=db.folders.find(x=>x.id===b.id),ids=(Array.isArray(b.ids)?b.ids:[b.sid]).filter(x=>UUID.test(x)),color=/^#[0-9a-f]{6}$/i.test(b.color)?b.color:null;
-  if(b.do==='folder-new'){const name=str(b.name,60);if(!name)throw new Error('BADNAME');const n={id:rid(),name,color:color||'#5f7688',talk:true,parallel:false};db.folders.push(n);for(const x of ids)chat(x).folder=n.id}
-  else if(b.do==='folder-set'&&f){if(b.name!==undefined)f.name=str(b.name,60)||f.name;if(color)f.color=color;for(const k of['talk','parallel'])if(typeof b[k]==='boolean')f[k]=b[k]}
+  if(b.do==='folder-new'){const name=str(b.name,60);if(!name)throw new Error('BADNAME');const n={id:rid(),name,color:color||'#5f7688',talk:true,parallel:false,mode:mode(b.mode)};db.folders.push(n);for(const x of ids)chat(x).folder=n.id}
+  else if(b.do==='folder-set'&&f){if(b.name!==undefined)f.name=str(b.name,60)||f.name;if(color)f.color=color;if(b.mode!==undefined)f.mode=mode(b.mode);for(const k of['talk','parallel'])if(typeof b[k]==='boolean')f[k]=b[k]}
   else if(b.do==='folder-del'&&f){db.folders=db.folders.filter(x=>x!==f);for(const c of Object.values(db.chats))if(c.folder===f.id)c.folder=null}
   else if(b.do==='move'&&(b.folder===null||db.folders.some(x=>x.id===b.folder)))for(const x of ids)chat(x).folder=b.folder;
-  else if(b.do==='chat-set'&&ids[0]){const c=chat(ids[0]);if(b.role!==undefined)c.role=str(b.role,300);if(REPORT.includes(b.report))c.report=b.report}
+  else if(b.do==='chat-set'&&ids[0]){const c=chat(ids[0]);if(b.role!==undefined)c.role=str(b.role,300);if(REPORT.includes(b.report))c.report=b.report;if(b.mode!==undefined)c.mode=mode(b.mode)}
   else if(b.do==='pair'&&UUID.test(b.a)&&UUID.test(b.b)&&b.a!==b.b){db.pairs=db.pairs.filter(p=>!(p.includes(b.a)&&p.includes(b.b)));if(b.on){db.pairs.push([b.a,b.b]);chat(b.a);chat(b.b)}}
   else if(b.do==='limit')db.limit=Math.min(100,Math.max(1,Math.round(+b.n)||10));
   else throw new Error('BADID');
@@ -77,22 +81,29 @@ function toolFile(id,job){
   fs.mkdirSync(TMP,{recursive:true,mode:0o700});fs.writeFileSync(f,JSON.stringify({mcpServers:{chats:{type:'http',url:`http://127.0.0.1:${port}/mcp`,headers:{'x-key':key}}}}),{mode:0o600});
   keys.set(key,{sid:id,job,sent:new Set()});return{f,key};
 }
-export async function run({id,cwd,text,mode,job,items}){
+export async function run({id,cwd,text,job,items,fresh}){
   const linked=peers(id).length>0,k=linked&&toolFile(id,job),seen=db.chats[id]?.seen;
   const full=(linked?context(id):'')+(items?incoming(id,items):text);
-  let c;
-  try{c=await C.chat({id,cwd,text:full,mode,tools:k&&k.f,meta:{job,for:(items||[]).filter(q=>q.kind==='msg').map(q=>q.from)}},emit)}
+  let c;const ts=Date.now();
+  try{c=await C.chat({id,cwd,text:full,fresh,mode:modeOf(id),tools:k&&k.f,meta:{job,granted:()=>!!jobs.get(job)?.edits,for:(items||[]).filter(q=>q.kind==='msg').map(q=>q.from)}},emit)}
   catch(e){if(k){keys.delete(k.key);fs.rmSync(k.f,{force:true});chat(id).seen=seen}throw e}
-  c.emit({t:'start',text:text||'',items:items?.map(q=>({from:nameFor(id,q.from),kind:q.kind,text:q.text})),ts:Date.now()});push();
+  c.emit({t:'start',text:text||'',items:items?.map(q=>({from:nameFor(id,q.from),kind:q.kind,text:q.text})),ts});push();
   c.end.then(r=>{
     const sent=k?keys.get(k.key).sent:new Set();if(k){keys.delete(k.key);fs.rmSync(k.f,{force:true})}
     // Answer whoever asked, unless this chat already wrote to them itself.
     for(const from of new Set((items||[]).filter(q=>q.kind==='msg').map(q=>q.from)))if(!r.stopped&&!sent.has(from))
       add({from:id,to:from,kind:'reply',text:r.err?`(This chat could not finish: ${r.err})`:r.text||'(no answer)',job});
-    push();pump();
+    push();pump().then(tidy);
   });
 }
-export const userTurn=o=>{const job=rid();jobs.set(job,{n:0,max:db.limit});return run({...o,job})};
+// A job is over when none of its chats runs and none of its messages waits; what was allowed for it ends with it.
+const tidy=()=>{for(const id of jobs.keys())if(!queue.some(q=>q.job===id)&&!C.running().some(c=>c.meta?.job===id))jobs.delete(id)};
+export const userTurn=o=>{const job=rid();jobs.set(job,{n:0,max:db.limit});return run({...o,job}).catch(e=>{jobs.delete(job);throw e})};
+export function answer(id,rid,r){
+  const q=C.answer(id,rid,r),job=C.running().find(c=>c.id===id)?.meta?.job,j=jobs.get(job);
+  if(!r.grant||!r.allow||!q.edit||!j)return;
+  j.edits=true;for(const c of C.running())if(c.meta?.job===job)for(const [k,x] of [...c.asks])if(x.edit)C.answer(c.id,k,{allow:true});
+}
 
 function add(q){if(!jobs.has(q.job))return;queue.push({qid:rid(),...q});log({kind:q.kind,from:q.from,to:q.to,text:q.text});pump()}
 function reason(q){
@@ -116,8 +127,7 @@ export async function pump(){
         const c=known.get(q.to);
         try{
           if(!fs.existsSync(c.cwd))throw new Error('NOCWD');
-          // Always the mode that asks: a looser one that the user chose for one chat must not carry over to others.
-          await run({id:q.to,cwd:c.cwd,mode:'default',job:q.job,items});
+          await run({id:q.to,cwd:c.cwd,job:q.job,items});
         }catch(e){
           log({kind:'error',from:q.to,to:q.from,text:e.message});
           // Tell whoever asked, so that a job does not end without a word.
@@ -140,7 +150,7 @@ export function mcp(key,m){
   const k=keys.get(key);if(!k)return null;
   if(m.id===undefined)return undefined;
   const ok=result=>({jsonrpc:'2.0',id:m.id,result}),say=(text,isError=false)=>ok({content:[{type:'text',text}],isError}),ps=peers(k.sid),n=names(ps);
-  if(m.method==='initialize')return ok({protocolVersion:m.params?.protocolVersion||'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'chats',version:'1.1.0'}});
+  if(m.method==='initialize')return ok({protocolVersion:m.params?.protocolVersion||'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'chats',version:'1.2.0'}});
   if(m.method==='ping')return ok({});
   if(m.method==='tools/list')return ok({tools:[
     {name:'send_message',description:'Ask another linked chat of the user to do or answer something. It runs after your turn ends and its answer comes back to you as a new message.',inputSchema:{type:'object',properties:{to:{type:'string',enum:[...n.values()],description:'Name of the linked chat'},text:{type:'string',description:'The request, with everything the other chat needs to know; it does not see this conversation'}},required:['to','text']}},

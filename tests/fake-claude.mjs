@@ -1,7 +1,7 @@
 // Stands in for Claude Code in the tests: same stream-json protocol, no account, no cost.
 import fs from 'fs';import P from 'path';import {createInterface} from 'readline';
-const a=process.argv.slice(2),id=a[a.indexOf('--resume')+1],C=process.env.CLAUDE_CONFIG_DIR,out=o=>process.stdout.write(JSON.stringify(o)+'\n');
-const proj=fs.readdirSync(P.join(C,'projects')).find(p=>fs.existsSync(P.join(C,'projects',p,id+'.jsonl'))),file=P.join(C,'projects',proj,id+'.jsonl');
+const a=process.argv.slice(2),id=a[a.indexOf(a.includes('--resume')?'--resume':'--session-id')+1],C=process.env.CLAUDE_CONFIG_DIR,out=o=>process.stdout.write(JSON.stringify(o)+'\n');
+const proj=fs.readdirSync(P.join(C,'projects')).find(p=>fs.existsSync(P.join(C,'projects',p,id+'.jsonl')))||'C--Tüst',file=P.join(C,'projects',proj,id+'.jsonl');
 fs.appendFileSync(P.join(C,'calls.log'),JSON.stringify({a,cwd:process.cwd()})+'\n');
 fs.mkdirSync(P.join(C,'sessions'),{recursive:true});const reg=P.join(C,'sessions',process.pid+'.json');fs.writeFileSync(reg,JSON.stringify({pid:process.pid,sessionId:id}));process.on('exit',()=>fs.rmSync(reg,{force:true}));
 const log=(type,content)=>fs.appendFileSync(file,JSON.stringify({type,sessionId:id,timestamp:new Date().toISOString(),cwd:process.cwd(),message:{role:type,content}})+'\n');

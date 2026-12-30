@@ -6,15 +6,18 @@
 
 > **Kurulu ve giriş yapılmış [Claude Code](https://code.claude.com/docs/en/setup) gerekir.** Uygulama onun oturumlarını okur ve sohbeti onun üzerinden yapar. Claude masaüstü uygulaması gerekmez.
 
-![Birbirine bağlı üç uydurma sohbetin olduğu klasör](docs/screenshot.png)
+![Yan yana iki uydurma sohbet, biri izin bekliyor](docs/screenshot.png)
 
 - **Bul:** Başlıklarda ve bütün konuşmaların içinde ara; tarihe, boyuta ya da uzunluğa göre sırala; açık, boş ve eski oturumları süz.
 - **Oku:** Konuşmanın tamamı, tabloları ve kodlarıyla.
-- **Sürdür:** Mesaj yaz, cevap aynı pencerede aksın ve aynı oturuma kaydedilsin. Claude dosya değiştirmek ya da komut çalıştırmak isterse **İzin ver / Reddet** diye sorar. İstersen tek tıkla terminalde devam et.
+- **Sürdür ya da başlat:** Mesaj yaz, cevap aynı pencerede aksın ve aynı oturuma kaydedilsin. İstediğin proje klasöründe yeni sohbet aç ya da tek tıkla terminalde devam et.
+- **Yan yana:** Birkaç sohbeti aynı anda aç. Pencereleri başlığından tutup taşı, boyutlandır, küçült, tam boy yap. Düzenin bir sonraki açılışta aynı kalır.
+- **Seni bekleyeni gör:** İzin bekleyen sohbetler ses ve bildirimle en üste çıkar. Yazan, terminalde açık olan, sırada bekleyen ve okunmamış cevabı olan sohbetlerin her birinin kendi rengi vardır.
+- **İzinler:** Claude'un sormadan neler yapabileceğini genel olarak, klasöre ya da sohbete göre seç.
 - **Klasörler:** Oturumları klasörlere sürükle. Dosyaların yeri değişmez.
 - **Sohbetleri konuştur:** Aynı klasördeki ya da eşleştirdiğin sohbetler birbirinden iş isteyebilir ve birbirine not bırakabilir. Ayrıntısı aşağıda.
 - **Temizle:** Oturumları yeniden adlandır, tek tek ya da topluca sil. Silinenler Geri Dönüşüm Kutusu'na gider; terminalde açık olan oturuma dokunulmaz.
-- **Ayarlar:** Açık veya koyu tema, istediğin renk, Türkçe veya İngilizce.
+- **Ayarlar:** Açık veya koyu tema, istediğin renk, Türkçe veya İngilizce, ses ve bildirimler, güncelleme denetimi.
 
 ## Kurulum
 
@@ -36,7 +39,7 @@ Bir projenin sohbetlerini aynı klasöre koy: örneğin bir yönetici, bir araş
 
 - **Mesaj:** Bir sohbet diğerinden bir şey ister. O sohbet çalışır, cevabı kendiliğinden geri gider. Birkaç sohbete sorulduysa cevaplar birlikte döner.
 - **Not:** Bir sohbet neyi bitirdiğini ya da kararlaştırdığını kısaca yazar. Kimseyi çalıştırmaz; diğerleri sıradaki işlerinin başında okur. Her sohbetin iş bitince mi, yalnız sorulunca mı haber vereceğini ya da hiç vermeyeceğini sen seçersin.
-- **Söz sende:** Başka sohbetten gelen mesaj senin emrin sayılmaz, izin soruları yine sana gelir; başka sohbetin başlattığı işler dosya düzenlemesi için bile hep sorar. Bir işte 10 otomatik mesajdan sonra (değiştirebilirsin) uygulama durup sana sorar. **Hepsini durdur** her şeyi bitirir.
+- **Söz sende:** Başka sohbetten gelen mesaj senin emrin sayılmaz, her sohbet kendi izniyle çalışır. Biri dosya düzenlemek için sorunca, o iş bitene kadar bütün sohbetlerin dosya düzenlemelerine birden izin verebilirsin. Bir işte 10 otomatik mesajdan sonra (değiştirebilirsin) uygulama durup sana sorar. **Hepsini durdur** her şeyi bitirir.
 - Aynı proje klasöründe çalışan sohbetler sırayla çalışır, birbirinin dosyasını ezmez. Araştırma gibi dosya değiştirmeyen işlerde aynı anda çalışmalarına izin verebilirsin.
 - Terminalde açık olan sohbet, mesajını orada kapatınca alır. Mesajlar yalnız uygulama açıkken iletilir.
 
@@ -51,7 +54,8 @@ Bir sohbette ya da `CLAUDE.md` içinde verdiğin talimatlar bunların hepsinden 
 
 ## Bilmen gerekenler
 
-- **İzinler:** Varsayılan ayarda, Claude Code'un soracağı her işlem burada da sorulur. Claude Code ayarlarında önceden izin verdiğin işlemler, terminaldeki gibi sorulmaz. "Bütün izinleri atla" seçeneği yoktur.
+- **İzinler:** Sen değiştirmedikçe sohbetler Claude Code'un **Auto** moduyla çalışır: Claude sıradan işleri sormadan yapar, riskli gördüğünü durdurur ya da sana sorar. Yanılabilir; önemli dosyalarda **Her işlemde sor**'u seç. "Bütün izinleri atla" modu yoktur. Hesabında ya da sürümünde Auto yoksa uygulama bunu söyler.
+- **"Bu iş bitene kadar dosya düzenlemelerini sorma"** projenin içindeki sıradan dosyaları kapsar. Komutlar, `.git` ya da `.env` gibi gizli dosyalar ve projenin dışındaki her şey yine sorulur.
 - **Kullanım:** Mesajlar kendi Claude Code'un üzerinden gider ve planından harcar. Uzun oturumlarda mesaj başına daha çok harcanır.
 - **Silme:** Konuşma dosyası, klasörü, dosya geçmişi ve yüklenen dosyalar taşınır. Yazdığın istemler `~/.claude/history.jsonl` içinde kalır; oturumun claude.ai'daki kopyası etkilenmez.
 - **Otomatik mesajlar** da planından harcar. Sınırını klasör sayfasından ayarlarsın.
@@ -65,7 +69,7 @@ Bir sohbette ya da `CLAUDE.md` içinde verdiğin talimatlar bunların hepsinden 
 
 ```
 npm start    # klasörden çalıştırır
-npm test     # görünmez bir Edge ya da Chrome'da uçtan uca testler, bir iki dakika (Node.js 22 gerekir)
+npm test     # görünmez bir Edge ya da Chrome'da uçtan uca testler, iki dakika kadar (Node.js 22 gerekir)
 ```
 
 Testler uydurma oturumlar ve Claude Code yerine geçen bir betik kullanır; hesap istemez, kendi oturumlarına dokunmaz. GitHub bunları Windows, macOS ve Linux'ta çalıştırır. npm bağımlılığı yoktur; `public/lib` içinde [marked](https://github.com/markedjs/marked) 12.0.2 (MIT) ve [DOMPurify](https://github.com/cure53/DOMPurify) 3.5.0 (Apache-2.0 veya MPL-2.0) kopyaları durur.

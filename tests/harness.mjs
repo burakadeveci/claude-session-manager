@@ -5,7 +5,7 @@ export const ID=n=>`${n}1111111-1111-4111-8111-111111111111`,zz=ms=>new Promise(
 let bad=0,n=0,last=Date.now();export const ok=(name,v,info)=>{n++;if(!v)bad++;const s=(Date.now()-last)/1000;last=Date.now();console.log((v?'  ok  ':'FAIL  ')+name+(s>3?` (${s.toFixed(1)} s)`:'')+(v||info===undefined?'':'  -> '+JSON.stringify(info)))};
 fs.mkdirSync(PR,{recursive:true});fs.mkdirSync(W);fs.mkdirSync(P.join(C,'sessions'));
 export const mk=(id,title,msgs,extra=[])=>fs.writeFileSync(P.join(PR,id+'.jsonl'),[...(title?[{type:'ai-title',aiTitle:title,sessionId:id}]:[]),...msgs.map(([type,content],i)=>({type,cwd:W,sessionId:id,timestamp:`2026-0${id[0]}-01T10:0${i%10}:00Z`,message:{content}})),...extra].map(x=>JSON.stringify(x)).join('\n')+'\n');
-const env={...process.env,CLAUDE_CONFIG_DIR:C,XDG_DATA_HOME:P.join(T,'xdg'),OY_DATA:P.join(T,'data'),OY_CLAUDE:P.join(ROOT,'tests/fake-claude.mjs'),OY_TEST:'1'};
+export const env={...process.env,CLAUDE_CONFIG_DIR:C,XDG_DATA_HOME:P.join(T,'xdg'),OY_DATA:P.join(T,'data'),OY_CLAUDE:P.join(ROOT,'tests/fake-claude.mjs'),OY_TEST:'1',OY_LATEST:'http://127.0.0.1:'+(process.env.OY_LATEST_PORT||1)+'/package.json'};
 const servers=[];
 export const boot=()=>new Promise(r=>{const p=spawn(process.execPath,[P.join(ROOT,'src/server.mjs')],{env});servers.push(p);p.stderr.on('data',c=>{console.log('server:',c+'');bad++});p.stdout.once('data',c=>{p.url=(c+'').trim();r(p)});p.on('exit',()=>p.gone=true)});
 const ed=spawn(browser(),['--headless=new',...(process.env.CI?['--no-sandbox']:[]),'--remote-debugging-port=0','--user-data-dir='+P.join(T,'edge'),'--window-size=1280,860','--lang=tr','--no-first-run','about:blank'],{stdio:'ignore'});
@@ -18,14 +18,14 @@ export const until=async(x,ms=8000)=>{const t=Date.now();while(Date.now()-t<ms*3
 export const btn=(t,w='document')=>js(`const b=[...${w}.querySelectorAll('button')].find(b=>b.textContent===${JSON.stringify(t)}&&b.offsetParent);if(!b)throw new Error('no button: '+${JSON.stringify(t)});if(b.disabled)return 'disabled';b.click();return 'ok'`);
 export const text=s=>js(`return document.querySelector(${JSON.stringify(s)})?.innerText??''`);
 export const has=(s,t)=>`document.querySelector(${JSON.stringify(s)})?.innerText.includes(${JSON.stringify(t)})`;
-export const pick=t=>js(`[...document.querySelectorAll('.it button')].find(b=>b.innerText.includes(${JSON.stringify(t)})).click()`);
+export const pick=t=>js(`[...document.querySelectorAll('.it .go')].find(b=>b.innerText.includes(${JSON.stringify(t)})).click()`);
 export const type=(s,v)=>js(`const e=document.querySelector('${s}');e.focus();e.value=${JSON.stringify(v)};e.dispatchEvent(new Event('input',{bubbles:true}))`);
 export const key=async(k,mod=0)=>{for(const t of['keyDown','keyUp'])await cdp('Input.dispatchKeyEvent',{type:t,key:k,code:k,windowsVirtualKeyCode:k==='Enter'?13:0,modifiers:mod,...(t==='keyDown'&&k==='Enter'?{text:'\r'}:{})})};
 export const titles=()=>js(`return [...document.querySelectorAll('.it b')].map(b=>b.textContent)`);
 export const shot=async f=>{if(SHOTS)fs.writeFileSync(P.join(SHOTS,f+'.png'),Buffer.from((await cdp('Page.captureScreenshot')).data,'base64'))};
 export const go=async u=>{await cdp('Page.navigate',{url:u});return until('document.querySelector("#app")&&!document.querySelector("#app").hidden')};
-export const idle='!document.querySelector("#send").hidden&&!document.querySelector("#txt").disabled';
-export const send=async t=>{await type('#txt',t);await key('Enter')};
+export const idle='!document.querySelector(".act .send").hidden&&!document.querySelector(".act .txt").disabled';
+export const send=async t=>{await type('.act .txt',t);await key('Enter')};
 for(const d of['Page','Runtime','Log'])await cdp(d+'.enable');
 
 

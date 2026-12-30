@@ -61,9 +61,11 @@ export function browser(){
   if(MAC)return['Google Chrome','Microsoft Edge','Brave Browser','Chromium'].flatMap(n=>['/Applications',P.join(HOME,'Applications')].map(d=>`${d}/${n}.app/Contents/MacOS/${n}`)).find(x=>fs.existsSync(x));
   return which('google-chrome','google-chrome-stable','microsoft-edge','microsoft-edge-stable','chromium','chromium-browser','brave-browser');
 }
-export async function openWindow(url,data){
+// An address in the user's own default browser.
+export const openUrl=u=>WIN?start('rundll32.exe',['url.dll,FileProtocolHandler',u]):start(MAC?'/usr/bin/open':'xdg-open',[u]);
+export async function openWindow(url,data,win){
   const b=browser();
-  if(b)return start(b,['--app='+url,'--user-data-dir='+data,'--window-size=1280,820','--no-first-run','--no-default-browser-check','--disable-sync']);
+  if(b)return start(b,['--app='+url,'--user-data-dir='+data,...(win&&!win.max?[`--window-size=${win.w},${win.h}`]:['--start-maximized']),'--autoplay-policy=no-user-gesture-required','--no-first-run','--no-default-browser-check','--disable-sync']);
   if(WIN)throw new Error('Microsoft Edge or Google Chrome is needed.');
   return start(MAC?'/usr/bin/open':'xdg-open',[url]); // Safari, Firefox: an ordinary tab
 }

@@ -6,27 +6,22 @@
 </head><body>
 <section id="start"><h1 id="st"></h1><p id="note" role="status"></p><button class="main" id="go" hidden></button></section>
 <div id="app" hidden>
-<aside>
+<div id="strip" hidden></div>
+<aside id="side">
 <div class="top">
-<div class="row"><button id="home"></button><button id="ref"></button><button id="cfg"></button></div>
-<div class="small" id="sum" role="status"></div>
+<div class="row nw"><button id="home"></button><button id="ref"></button><button id="cfg"></button><button id="fold" class="ic"></button></div>
+<div class="row"><button class="main" id="newc"></button><button id="newf"></button></div>
 <input id="q" type="search">
 <div class="row" id="tabs"></div>
-<div class="row nw"><select id="sort"></select><button id="newf"></button></div>
+<select id="sort"></select>
+<div class="row between"><label class="row small" id="allbox"><input type="checkbox" id="all"><span id="alltxt"></span></label><span class="small" id="sum" role="status"></span></div>
 </div>
 <div id="flow" role="status" hidden></div>
 <div id="list"></div>
-<div class="row" id="bulk"><label class="row"><input type="checkbox" id="all"><span id="cnt"></span></label><span class="row"><button id="bmove" disabled></button><button class="del" id="bdel" disabled></button></span></div>
+<div id="bulk" hidden><b id="cnt" role="status"></b><span class="row"><button id="bmove"></button><button class="del" id="bdel"></button><button id="bno"></button></span></div>
 </aside>
-<main>
-<div id="head" hidden></div>
-<div id="msgs" tabindex="-1"></div>
-<form id="comp" hidden>
-<div id="lock" class="small" role="status"></div>
-<div id="box"><textarea id="txt" rows="2"></textarea>
-<div class="row"><select id="mode"></select><span class="small" id="hint"></span><button type="button" class="del" id="stop" hidden></button><button class="main" id="send"></button></div></div>
-</form>
-</main>
+<div id="sgut" class="gut" role="separator" aria-orientation="vertical" tabindex="0"></div>
+<main><div id="work"></div><div id="dock" hidden></div></main>
 </div>
 <dialog id="dlg"></dialog><div id="toast" role="status" hidden></div>
 <script src="/lib/marked.min.js"></script><script src="/lib/purify.min.js"></script><script src="/app.js"></script>
