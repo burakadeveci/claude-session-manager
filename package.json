@@ -1,0 +1,10 @@
+{
+  "name": "claude-session-manager",
+  "version": "1.0.0",
+  "description": "Desktop window for Windows to find, read, rename, delete and continue Claude Code sessions",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "engines": { "node": ">=20.11" },
+  "scripts": { "start": "node src/server.mjs", "test": "node tests/e2e.mjs" }
+}
