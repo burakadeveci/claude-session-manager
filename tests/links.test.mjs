@@ -1,6 +1,6 @@
 // Folders, linked chats and the messages between them.
 import fs from 'fs';import P from 'path';
-import {T,C,W,PR,ID,zz,ok,mk,boot,errs,js,until,btn,text,has,pick,type,key,shot,go,idle,send,main} from './harness.mjs';
+import {T,C,W,PR,ID,zz,ok,mk,boot,errs,js,until,btn,text,has,pick,tick,type,key,shot,go,idle,send,main} from './harness.mjs';
 const W2=P.join(T,'other');fs.mkdirSync(W2);
 const at=(id,title,cwd)=>{mk(id,title,[['user','selam '+title]]);const f=P.join(PR,id+'.jsonl');fs.writeFileSync(f,fs.readFileSync(f,'utf8').replaceAll(JSON.stringify(W),JSON.stringify(cwd)))};
 at(ID(1),'Yönetici',W);at(ID(2),'Kaynak tarayıcı',W);at(ID(3),'Yazar',W);at(ID(4),'Dışarıdaki',W2);at(ID(5),'Terminaldeki',W2);
@@ -8,7 +8,6 @@ let sv=await boot();const file=n=>fs.readFileSync(P.join(PR,ID(n)+'.jsonl'),'utf
 const still='document.querySelector("#flow").hidden&&!document.querySelector(".act .send").disabled&&![...document.querySelectorAll(".it em")].some(e=>/Yazıyor|İzin/.test(e.textContent))';
 // Between two automatic turns there is a short gap, so it has to stay quiet for a while.
 const quiet=async()=>{for(let i=0;i<20;i++){if(!await until(still,20000))return false;let calm=true;for(let k=0;k<8&&calm;k++){await zz(80);calm=await js('return '+still)===true}if(calm)return true}return false};
-const tick=t=>js(`[...document.querySelectorAll('.it')].find(x=>x.innerText.includes(${JSON.stringify(t)})).querySelector('input').click()`);
 const folder=t=>js(`[...document.querySelectorAll('.fn')].find(x=>x.innerText.includes(${JSON.stringify(t)})).click()`);
 const inFolder=()=>js(`const r={};let k='';for(const e of document.querySelector('#list').children){if(e.classList.contains('fo'))k=e.querySelector('b')?.textContent||'-';else (r[k]||=[]).push(e.querySelector('b').textContent)}return r`);
 await main(async()=>{
@@ -53,13 +52,13 @@ await main(async()=>{
   await folder('Araştırma');await js('const i=document.querySelector(".lim1");i.value=10;i.dispatchEvent(new Event("change",{bubbles:true}))');
 
   console.log('Pairs');
-  await pick('Dışarıdaki');await btn('Eşleştir');await js(`const s=document.querySelector('#pr');s.value='${ID(1)}'`);await btn('Eşleştir','document.querySelector("#dlg")');ok('two chats can be linked across folders',await until('document.querySelector("#dlg").innerText.includes("Ayır")'));await btn('Kapat');
+  await pick('Dışarıdaki');await btn('Başka bir sohbetle eşleştir');await js(`const s=document.querySelector('#pr');s.value='${ID(1)}'`);await btn('Eşleştir','document.querySelector("#dlg")');ok('two chats can be linked across folders',await until('document.querySelector("#dlg").innerText.includes("Ayır")'));await btn('Kapat');
   ok('only these two are linked',(await text('.act .linked')).trim()==='Bağlı sohbetler: Yönetici',await text('.act .linked'));
   await send('SEND<Yönetici|merhaba>');ok('a pair can talk',await until(has('.act .msgs','SUMMARY of Yönetici')),[await text('#flow'),await text('#toast'),log('tools.log').at(-1),(await text('.act .msgs')).slice(-900)]);await quiet();
   fs.writeFileSync(P.join(C,'sessions/9.json'),JSON.stringify({pid:process.pid,sessionId:ID(1)}));await send('SEND<Yönetici|bekle>');ok('a message to a chat open in a terminal waits',await until(has('#flow','terminalde açık')),await text('#flow'));
   fs.rmSync(P.join(C,'sessions/9.json'));ok('and is sent once it is closed',await until('document.querySelector(".act .msgs").innerText.split("SUMMARY of Yönetici").length===3',9000));await quiet();
   fs.renameSync(W,W+'-x');await send('SEND<Yönetici|orada mısın>');ok('if the other chat cannot start, the asker is told',await until('document.querySelector(".act .msgs").innerText.includes("could not be started: NOCWD")'),await text('#flow'));await quiet();fs.renameSync(W+'-x',W);
-  await btn('Eşleştir');await btn('Ayır');await zz(300);await btn('Kapat');ok('the link can be removed',await until('!document.querySelector(".act .linked")'));
+  await btn('Başka bir sohbetle eşleştir');await btn('Ayır');await zz(300);await btn('Kapat');ok('the link can be removed',await until('!document.querySelector(".act .linked")'));
   await send('tek başına');await until(idle);ok('an unlinked chat gets no extra text or tools',!log('calls.log').at(-1).a.includes('--mcp-config')&&file(4).includes('"content":"tek başına"'));
 
   console.log('Restart');

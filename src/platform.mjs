@@ -3,12 +3,18 @@ import fs from 'fs';import P from 'path';import os from 'os';import {spawn} from
 const WIN=process.platform==='win32',MAC=process.platform==='darwin',HOME=os.homedir();
 // An app started from an icon gets a short PATH, so the usual install folders are added.
 export const PATHS=[...new Set([...(process.env.PATH||'').split(P.delimiter),P.dirname(process.execPath),P.join(HOME,'.local/bin'),...(WIN?[]:[P.join(HOME,'.claude/local'),P.join(HOME,'.npm-global/bin'),'/opt/homebrew/bin','/usr/local/bin','/usr/bin','/bin','/snap/bin'])].filter(Boolean))];
-export const childEnv=()=>({...Object.fromEntries(Object.entries(process.env).filter(([k])=>k!=='CLAUDECODE'&&k!=='CLAUDE_CODE_ENTRYPOINT'&&k.toUpperCase()!=='PATH')),PATH:PATHS.join(P.delimiter)});
+export const childEnv=()=>({...Object.fromEntries(Object.entries(process.env).filter(([k])=>!/^(CLAUDECODE|CLAUDE_CODE_(ENTRYPOINT|EXECPATH|\w*SESSION\w*)|PATH)$/i.test(k))),PATH:PATHS.join(P.delimiter)});
 export const which=(...names)=>{for(const n of names)for(const d of PATHS){const f=P.join(d,n);try{fs.accessSync(f,fs.constants.X_OK);if(fs.statSync(f).isFile())return f}catch{}}return null};
 export const start=(cmd,args,o={})=>new Promise((ok,no)=>{const p=spawn(cmd,args,{detached:true,stdio:'ignore',env:childEnv(),...o});p.on('error',no);p.on('spawn',()=>{p.unref();ok()})});
 const run=(cmd,args,o={})=>new Promise((ok,no)=>{const p=spawn(cmd,args,{windowsHide:true,stdio:'ignore',env:childEnv(),...o});p.on('error',no);p.on('close',ok)});
 
 export const claudeBin=()=>process.env.OY_CLAUDE||(WIN?which('claude.exe','claude.cmd'):which('claude'));
+// Does this version of Claude Code know an option? Unknown ones would stop every message.
+let help;export const supports=o=>(help||=new Promise(ok=>{
+  const b=claudeBin();if(!b)return ok('');const cmd=b.endsWith('.cmd'),js=b.endsWith('.mjs');let t='';
+  const p=spawn(js?process.execPath:cmd?`"${b}"`:b,js?[b,'--help']:['--help'],{env:childEnv(),windowsHide:true,shell:cmd,stdio:['ignore','pipe','ignore']}),k=setTimeout(()=>p.kill(),15000);
+  p.stdout.on('data',x=>t+=x);p.on('error',()=>ok(''));p.on('close',()=>{clearTimeout(k);ok(t)});
+})).then(t=>!t||t.includes(o));
 export function killTree(p){
   if(p.exitCode!==null||p.signalCode)return;
   if(WIN)spawn('taskkill',['/PID',String(p.pid),'/T','/F'],{windowsHide:true,stdio:'ignore'}).on('error',()=>p.kill());
@@ -45,12 +51,12 @@ const sh=s=>`'${s.replace(/'/g,`'\\''`)}'`;
 export async function terminal(cwd,id,data){
   if(WIN){
     const a=['claude','--resume',id],wt=P.join(process.env.LOCALAPPDATA||'','Microsoft/WindowsApps/wt.exe');
-    try{if(cwd.includes(';'))throw 0;return await start(wt,['-d',cwd,...a])}catch{return start('cmd.exe',['/c','start','','cmd','/k',...a],{cwd,windowsHide:true})}
+    try{if(cwd.includes(';'))throw 0;return await start(wt,['-w','0','new-tab','-d',cwd,...a])}catch{return start('cmd.exe',['/c','start','','cmd','/k',...a],{cwd,windowsHide:true})}
   }
   const bin=claudeBin();if(!bin)throw new Error('NOCLAUDE');
   if(MAC){const f=P.join(data,'resume.command');fs.mkdirSync(data,{recursive:true});fs.writeFileSync(f,`#!/bin/sh\ncd ${sh(cwd)} && exec ${sh(bin)} --resume ${id}\n`,{mode:0o700});fs.chmodSync(f,0o700);return start('/usr/bin/open',[f])}
   const a=[bin,'--resume',id];
-  for(const [n,x] of [['gnome-terminal',['--working-directory='+cwd,'--',...a]],['konsole',['--workdir',cwd,'-e',...a]],['xfce4-terminal',['--working-directory='+cwd,'-x',...a]],['kitty',['-d',cwd,...a]],['alacritty',['--working-directory',cwd,'-e',...a]],['x-terminal-emulator',['-e',...a]],['xterm',['-e',...a]]]){const f=which(n);if(f)return start(f,x,{cwd})}
+  for(const [n,x] of [['gnome-terminal',['--tab','--working-directory='+cwd,'--',...a]],['konsole',['--new-tab','--workdir',cwd,'-e',...a]],['xfce4-terminal',['--tab','--working-directory='+cwd,'-x',...a]],['kitty',['-d',cwd,...a]],['alacritty',['--working-directory',cwd,'-e',...a]],['x-terminal-emulator',['-e',...a]],['xterm',['-e',...a]]]){const f=which(n);if(f)return start(f,x,{cwd})}
   throw new Error('NOTERM');
 }
 export const reveal=f=>WIN?start('explorer.exe',[`/select,"${f}"`],{windowsVerbatimArguments:true}):MAC?start('/usr/bin/open',['-R',f]):start('xdg-open',[P.dirname(f)]);
@@ -64,6 +70,7 @@ export function browser(){
 // An address in the user's own default browser.
 export const openUrl=u=>WIN?start('rundll32.exe',['url.dll,FileProtocolHandler',u]):start(MAC?'/usr/bin/open':'xdg-open',[u]);
 export async function openWindow(url,data,win){
+  if(process.env.OY_TEST)return console.log(url);
   const b=browser();
   if(b)return start(b,['--app='+url,'--user-data-dir='+data,...(win&&!win.max?[`--window-size=${win.w},${win.h}`]:['--start-maximized']),'--autoplay-policy=no-user-gesture-required','--no-first-run','--no-default-browser-check','--disable-sync']);
   if(WIN)throw new Error('Microsoft Edge or Google Chrome is needed.');

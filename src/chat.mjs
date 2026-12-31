@@ -1,7 +1,7 @@
 // One chat turn: runs the user's own Claude Code on an existing session and relays text, tool use and permission questions.
 import fs from 'fs';import P from 'path';import {spawn} from 'child_process';import {randomUUID} from 'crypto';
-import {claudeBin,childEnv,killTree,GROUP} from './platform.mjs';
-export const MODES=['auto','default','acceptEdits','plan'];
+import {claudeBin,childEnv,killTree,GROUP,supports} from './platform.mjs';import {slim,outcome} from './scan.mjs';
+export const MODES=['auto','default','acceptEdits','plan'],MODELS=['fable','opus','sonnet','haiku'],EFFORTS=['low','medium','high','xhigh','max'],COMPACT=[1e5,2e5,3e5,4e5,6e5,8e5,1e6];
 const chats=new Map(); // session id -> running turn
 export const pids=()=>[...chats.values()].map(c=>c.p.pid);
 export const busy=id=>chats.has(id);
@@ -33,18 +33,20 @@ export function answer(id,rid,response){
 
 // `tools` is a file for --mcp-config that gives a linked chat its messaging tools.
 // Returns once Claude Code has started; `c.end` resolves with {text, err, stopped} when the turn is over.
-export async function chat({id,cwd,text,mode,tools,meta,fresh},emit){
+export async function chat({id,cwd,text,mode,model,effort,compact,tools,meta,fresh,fork},emit){
   if(chats.has(id))throw new Error('BUSY');
   const bin=claudeBin();if(!bin)throw new Error('NOCLAUDE');
   const cmd=bin.endsWith('.cmd'),js=bin.endsWith('.mjs');
-  const args=['-p',fresh?'--session-id':'--resume',id,'--input-format','stream-json','--output-format','stream-json','--verbose','--include-partial-messages','--permission-prompt-tool','stdio','--permission-mode',mode,
+  if(compact&&!await supports('--autocompact'))compact=0;if(effort&&!await supports('--effort'))effort=null; // older versions
+  if(chats.has(id))throw new Error('BUSY');
+  const args=['-p',...(fork?['--resume',fork,'--fork-session','--session-id',id]:[fresh?'--session-id':'--resume',id]),'--input-format','stream-json','--output-format','stream-json','--verbose','--include-partial-messages','--permission-prompt-tool','stdio','--permission-mode',mode,...(model?['--model',model]:[]),...(effort?['--effort',effort]:[]),...(compact?['--autocompact',String(compact)]:[]),
     // The built-in ListAgents and SendMessage see every open session of the user, not only the linked ones.
     ...(tools?['--mcp-config',cmd?`"${tools}"`:tools,'--allowedTools','mcp__chats__send_message,mcp__chats__post_status','--disallowedTools','ListAgents,SendMessage']:[])];
   // With a .cmd a shell is needed. Every argument is a fixed word, a checked UUID, a listed mode or our own file name, never the user's text.
   const p=spawn(js?process.execPath:cmd?`"${bin}"`:bin,js?[bin,...args]:args,{cwd,env:childEnv(),windowsHide:true,shell:cmd,detached:GROUP});
-  let finish;const c={id,cwd,p,meta,asks:new Map(),log:[],end:new Promise(r=>finish=r),send:o=>p.stdin.writable&&p.stdin.write(JSON.stringify(o)+'\n')};
+  let finish;const c={id,cwd,p,meta,asks:new Map(),log:[],calls:new Map(),end:new Promise(r=>finish=r),send:o=>p.stdin.writable&&p.stdin.write(JSON.stringify(o)+'\n')};
   c.emit=m=>{
-    const l=c.log.at(-1);if(m.t==='d'&&l?.t==='d')l.x+=m.x;else c.log.push({...m}); // kept so that a reloaded page can catch up
+    const l=c.log.at(-1);if((m.t==='d'||m.t==='hx')&&l?.t===m.t)l.x+=m.x;else c.log.push({...m}); // kept so that a reloaded page can catch up
     emit({sid:id,...m});
   };
   let b='',err='',streamed=false,done=null,timer,last='';
@@ -57,15 +59,19 @@ export async function chat({id,cwd,text,mode,tools,meta,fresh},emit){
       if(edit&&meta?.granted?.())return c.send({type:'control_response',response:{subtype:'success',request_id:rid,response:{behavior:'allow',updatedInput:input}}});
       c.asks.set(rid,{input,edit});return c.emit({t:'ask',rid,tool,input,edit});
     }
-    if(m.parent_tool_use_id)return;
+    if(m.parent_tool_use_id){if(m.type==='assistant')for(const x of m.message?.content||[])if(x.type==='tool_use')c.emit({t:'sub',id:m.parent_tool_use_id,name:x.name});return}
     const e=m.event;
     if(m.type==='stream_event'&&e.type==='message_start')streamed=false;
     else if(m.type==='stream_event'&&e.type==='content_block_start'&&e.content_block?.type==='text')c.emit({t:'p'});
+    else if(m.type==='stream_event'&&e.type==='content_block_start'&&/thinking$/.test(e.content_block?.type))c.emit({t:'h'});
+    else if(m.type==='stream_event'&&e.type==='content_block_delta'&&e.delta?.type==='thinking_delta'){if(e.delta.thinking)c.emit({t:'hx',x:e.delta.thinking})}
     else if(m.type==='stream_event'&&e.type==='content_block_delta'&&e.delta?.type==='text_delta'){streamed=true;c.emit({t:'d',x:e.delta.text})}
     else if(m.type==='assistant')for(const x of m.message?.content||[]){
-      if(x.type==='tool_use')c.emit({t:'tool',name:x.name.replace(/^mcp__chats__/,'')});
+      if(x.type==='tool_use'){c.calls.set(x.id,x.name);c.emit({t:'tool',id:x.id,name:x.name.replace(/^mcp__chats__/,''),input:slim(x.input)})}
       else if(x.type==='text'){last=x.text;if(!streamed){c.emit({t:'p'});c.emit({t:'d',x:x.text})}}
     }
+    else if(m.type==='user'&&Array.isArray(m.message?.content)){for(const x of m.message.content)if(x.type==='tool_result')c.emit({t:'res',id:x.tool_use_id,...outcome(x,m.tool_use_result||m.toolUseResult,c.calls.get(x.tool_use_id))})}
+    else if(m.type==='system'&&m.subtype==='compact_boundary'){const k=m.compact_metadata||{};c.emit({t:'compact',pre:k.pre_tokens||0,post:k.post_tokens||0,auto:k.trigger!=='manual'})}
     else if(m.type==='control_request')c.send({type:'control_response',response:{subtype:'error',request_id:m.request_id,error:'Not supported'}});
     else if(m.type==='control_cancel_request'){c.asks.delete(m.request_id);c.emit({t:'unask',rid:m.request_id})}
     else if(m.type==='result'){done={text:typeof m.result==='string'&&m.result?m.result:last,err:m.is_error&&!c.stopped?String(m.result||m.errors?.join('\n')||m.subtype).slice(0,600):''};p.stdin.end();timer=timer||setTimeout(()=>killTree(p),10000)}

@@ -9,7 +9,7 @@
 <div id="strip" hidden></div>
 <aside id="side">
 <div class="top">
-<div class="row nw"><button id="home"></button><button id="ref"></button><button id="cfg"></button><button id="fold" class="ic"></button></div>
+<div class="row nw"><button id="home"></button><button id="ref" class="ic"></button><button id="pl" class="ic"></button><button id="cfg" class="ic"></button><button id="fold" class="ic"></button></div>
 <div class="row"><button class="main" id="newc"></button><button id="newf"></button></div>
 <input id="q" type="search">
 <div class="row" id="tabs"></div>
@@ -21,8 +21,8 @@
 <div id="bulk" hidden><b id="cnt" role="status"></b><span class="row"><button id="bmove"></button><button class="del" id="bdel"></button><button id="bno"></button></span></div>
 </aside>
 <div id="sgut" class="gut" role="separator" aria-orientation="vertical" tabindex="0"></div>
-<main><div id="work"><div id="edge" class="drop" hidden></div></div><div id="dock" hidden></div></main>
+<main><div id="work"><div id="panes"></div><div id="edge" class="drop" hidden></div></div><div id="dock" hidden></div></main>
 </div>
-<dialog id="dlg"></dialog><div id="menu" popover></div><div id="toast" role="status" hidden></div>
+<dialog id="dlg"></dialog><div id="menu" popover role="menu"></div><div id="tip" popover="manual" role="tooltip"></div><div id="toast" role="status" hidden></div>
 <script src="/lib/marked.min.js"></script><script src="/lib/purify.min.js"></script><script src="/app.js"></script>
 </body></html>

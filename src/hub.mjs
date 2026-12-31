@@ -7,8 +7,8 @@ import fs from 'fs';import P from 'path';import {randomBytes} from 'crypto';
 import * as C from './chat.mjs';import {DATA,UUID,liveIds} from './paths.mjs';
 const FILE=P.join(DATA,'links.json'),FEED=P.join(DATA,'feed.json'),TMP=P.join(DATA,'run'),rid=()=>randomBytes(6).toString('hex');
 export const known=new Map(); // session id -> {proj, cwd, name}; filled by the scan
-let emit=()=>{},settings=()=>({start:'default'}),port=0;
-export const init=o=>{({emit,settings,port}=o);fs.rmSync(TMP,{recursive:true,force:true})};
+let emit=()=>{},settings=()=>({start:'default'}),port=0,over=()=>{};
+export const init=o=>{({emit,settings,port,over}=o);fs.rmSync(TMP,{recursive:true,force:true})};
 
 const REPORT=['done','asked','never'],str=(x,n)=>String(x??'').replace(/\s+/g,' ').trim().slice(0,n);
 const read=(f,d)=>{try{return JSON.parse(fs.readFileSync(f,'utf8'))}catch{return d}};
@@ -28,6 +28,12 @@ let queue=[];const jobs=new Map(),keys=new Map(); // jobs: id -> {n, max, paused
 const mode=m=>C.MODES.includes(m)?m:null;
 // A chat's own choice comes first, then its folder's, then the general setting.
 export const modeOf=id=>{const c=db.chats[id];return mode(c?.mode)||mode(db.folders.find(f=>f.id===c?.folder)?.mode)||settings().start};
+const pickOf=(L,m)=>L.includes(m)?m:null,LISTS={model:C.MODELS,effort:C.EFFORTS};
+export const optOf=(id,k)=>{const c=db.chats[id];return pickOf(LISTS[k],c?.[k])||pickOf(LISTS[k],db.folders.find(f=>f.id===c?.folder)?.[k])||settings()[k]||null};
+// A project folder that was moved: the user has shown where it is now.
+export const cwdOf=id=>db.chats[id]?.cwd||known.get(id)?.cwd||'';
+export const nameOf=id=>known.get(id)?.name||'';
+export const EMOJI=/^(?=.*\p{Extended_Pictographic})[\p{Extended_Pictographic}\p{Emoji_Component}]{1,12}$/u;
 
 // ---- who can talk to whom ----
 export function peers(id){
@@ -47,11 +53,15 @@ const log=e=>{feed.push({ts:Date.now(),...e,text:String(e.text).slice(0,4000)});
 
 export function edit(b){
   const f=db.folders.find(x=>x.id===b.id),ids=(Array.isArray(b.ids)?b.ids:[b.sid]).filter(x=>UUID.test(x)),color=/^#[0-9a-f]{6}$/i.test(b.color)?b.color:null;
-  if(b.do==='folder-new'){const name=str(b.name,60);if(!name)throw new Error('BADNAME');const n={id:rid(),name,color:color||'#5f7688',talk:true,parallel:false,mode:mode(b.mode)};db.folders.push(n);for(const x of ids)chat(x).folder=n.id}
-  else if(b.do==='folder-set'&&f){if(b.name!==undefined)f.name=str(b.name,60)||f.name;if(color)f.color=color;if(b.mode!==undefined)f.mode=mode(b.mode);for(const k of['talk','parallel'])if(typeof b[k]==='boolean')f[k]=b[k]}
+  if(b.do==='folder-new'){const name=str(b.name,60);if(!name)throw new Error('BADNAME');const n={id:rid(),name,color:color||'#5f7688',talk:true,parallel:false,mode:mode(b.mode),model:pickOf(C.MODELS,b.model),effort:pickOf(C.EFFORTS,b.effort)};db.folders.push(n);for(const x of ids)chat(x).folder=n.id}
+  else if(b.do==='folder-set'&&f){if(b.name!==undefined)f.name=str(b.name,60)||f.name;if(color)f.color=color;if(b.mode!==undefined)f.mode=mode(b.mode);for(const k in LISTS)if(b[k]!==undefined)f[k]=pickOf(LISTS[k],b[k]);for(const k of['talk','parallel'])if(typeof b[k]==='boolean')f[k]=b[k]}
   else if(b.do==='folder-del'&&f){db.folders=db.folders.filter(x=>x!==f);for(const c of Object.values(db.chats))if(c.folder===f.id)c.folder=null}
   else if(b.do==='move'&&(b.folder===null||db.folders.some(x=>x.id===b.folder)))for(const x of ids)chat(x).folder=b.folder;
-  else if(b.do==='chat-set'&&ids[0]){const c=chat(ids[0]);if(b.role!==undefined)c.role=str(b.role,300);if(REPORT.includes(b.report))c.report=b.report;if(b.mode!==undefined)c.mode=mode(b.mode)}
+  else if(b.do==='chat-set'&&ids[0]){const c=chat(ids[0]);if(b.role!==undefined)c.role=str(b.role,300);if(REPORT.includes(b.report))c.report=b.report;if(b.mode!==undefined)c.mode=mode(b.mode);
+    for(const k in LISTS)if(b[k]!==undefined)c[k]=pickOf(LISTS[k],b[k]);
+    if(b.color!==undefined)c.color=color;if(b.emoji!==undefined)c.emoji=typeof b.emoji==='string'&&EMOJI.test(b.emoji)?b.emoji:null;if(b.pin!==undefined)c.pin=b.pin===true?Date.now():0;
+    if(b.until!==undefined)c.until=Number.isFinite(b.until)&&b.until>Date.now()?Math.round(b.until):0}
+  else if(b.do==='cwd'&&ids.length&&typeof b.cwd==='string'&&P.isAbsolute(b.cwd)&&fs.existsSync(b.cwd))for(const x of ids)chat(x).cwd=b.cwd;
   else if(b.do==='pair'&&UUID.test(b.a)&&UUID.test(b.b)&&b.a!==b.b){db.pairs=db.pairs.filter(p=>!(p.includes(b.a)&&p.includes(b.b)));if(b.on){db.pairs.push([b.a,b.b]);chat(b.a);chat(b.b)}}
   else if(b.do==='limit')db.limit=Math.min(100,Math.max(1,Math.round(+b.n)||10));
   else throw new Error('BADID');
@@ -81,11 +91,11 @@ function toolFile(id,job){
   fs.mkdirSync(TMP,{recursive:true,mode:0o700});fs.writeFileSync(f,JSON.stringify({mcpServers:{chats:{type:'http',url:`http://127.0.0.1:${port}/mcp`,headers:{'x-key':key}}}}),{mode:0o600});
   keys.set(key,{sid:id,job,sent:new Set()});return{f,key};
 }
-export async function run({id,cwd,text,job,items,fresh}){
+export async function run({id,cwd,text,job,items,fresh,fork,mode:own}){
   const linked=peers(id).length>0,k=linked&&toolFile(id,job),seen=db.chats[id]?.seen;
   const full=(linked?context(id):'')+(items?incoming(id,items):text);
   let c;const ts=Date.now();
-  try{c=await C.chat({id,cwd,text:full,fresh,mode:modeOf(id),tools:k&&k.f,meta:{job,granted:()=>!!jobs.get(job)?.edits,for:(items||[]).filter(q=>q.kind==='msg').map(q=>q.from)}},emit)}
+  try{c=await C.chat({id,cwd,text:full,fresh,fork,mode:mode(own)||modeOf(id),model:optOf(id,'model'),effort:optOf(id,'effort'),compact:settings().compact,tools:k&&k.f,meta:{job,granted:()=>!!jobs.get(job)?.edits,for:(items||[]).filter(q=>q.kind==='msg').map(q=>q.from)}},emit)}
   catch(e){if(k){keys.delete(k.key);fs.rmSync(k.f,{force:true});chat(id).seen=seen}throw e}
   c.emit({t:'start',text:text||'',items:items?.map(q=>({from:nameFor(id,q.from),kind:q.kind,text:q.text})),ts});push();
   c.end.then(r=>{
@@ -93,12 +103,16 @@ export async function run({id,cwd,text,job,items,fresh}){
     // Answer whoever asked, unless this chat already wrote to them itself.
     for(const from of new Set((items||[]).filter(q=>q.kind==='msg').map(q=>q.from)))if(!r.stopped&&!sent.has(from))
       add({from:id,to:from,kind:'reply',text:r.err?`(This chat could not finish: ${r.err})`:r.text||'(no answer)',job});
+    const j=jobs.get(job);if(j&&(r.stopped||id===j.sid))j.err=r.stopped?'stopped':r.err;
     push();pump().then(tidy);
   });
+  return c;
 }
 // A job is over when none of its chats runs and none of its messages waits; what was allowed for it ends with it.
-const tidy=()=>{for(const id of jobs.keys())if(!queue.some(q=>q.job===id)&&!C.running().some(c=>c.meta?.job===id))jobs.delete(id)};
-export const userTurn=o=>{const job=rid();jobs.set(job,{n:0,max:db.limit});return run({...o,job}).catch(e=>{jobs.delete(job);throw e})};
+const tidy=()=>{for(const id of jobs.keys())if(!queue.some(q=>q.job===id)&&!C.running().some(c=>c.meta?.job===id)){const j=jobs.get(id);jobs.delete(id);if(j.err!=='stopped')over(j.sid,j.err||'')}};
+// Work that goes on by itself; messages for a chat that is open in a terminal do not count.
+export const busy=()=>C.running().length>0||queue.some(q=>!['terminal','limit','gone'].includes(reason(q)));
+export const userTurn=o=>{const job=rid();jobs.set(job,{n:0,max:db.limit,sid:o.id});return run({...o,job}).catch(e=>{jobs.delete(job);throw e})};
 export function answer(id,rid,r){
   const q=C.answer(id,rid,r),job=C.running().find(c=>c.id===id)?.meta?.job,j=jobs.get(job);
   if(!r.grant||!r.allow||!q.edit||!j)return;
@@ -112,7 +126,7 @@ function reason(q){
   // An answer waits until the other chats that were asked in the same job have answered too, so the asker runs once.
   if(q.kind==='reply'&&(queue.some(x=>x.kind==='msg'&&x.from===q.to&&x.job===q.job&&!['terminal','gone'].includes(reason(x)))||C.running().some(r=>r.meta?.job===q.job&&r.meta.for?.includes(q.to))))return'others';
   const f=db.folders.find(x=>x.id===db.chats[q.to]?.folder);
-  if(!f?.parallel&&C.running().some(r=>P.relative(r.cwd,c.cwd)===''))return'folder';
+  if(!f?.parallel&&C.running().some(r=>P.relative(r.cwd,cwdOf(q.to))===''))return'folder';
   return'';
 }
 let pumping=false,again=false,tick;
@@ -124,10 +138,10 @@ export async function pump(){
         if(!queue.includes(q)||reason(q))continue;
         const j=jobs.get(q.job);if(j.n>=j.max){j.paused=true;push();continue}
         const items=queue.filter(x=>x.to===q.to&&x.job===q.job&&!reason(x));queue=queue.filter(x=>!items.includes(x));j.n++;
-        const c=known.get(q.to);
+        const cwd=cwdOf(q.to);
         try{
-          if(!fs.existsSync(c.cwd))throw new Error('NOCWD');
-          await run({id:q.to,cwd:c.cwd,job:q.job,items});
+          if(!fs.existsSync(cwd))throw new Error('NOCWD');
+          await run({id:q.to,cwd,job:q.job,items});
         }catch(e){
           log({kind:'error',from:q.to,to:q.from,text:e.message});
           // Tell whoever asked, so that a job does not end without a word.
@@ -150,7 +164,7 @@ export function mcp(key,m){
   const k=keys.get(key);if(!k)return null;
   if(m.id===undefined)return undefined;
   const ok=result=>({jsonrpc:'2.0',id:m.id,result}),say=(text,isError=false)=>ok({content:[{type:'text',text}],isError}),ps=peers(k.sid),n=names(ps);
-  if(m.method==='initialize')return ok({protocolVersion:m.params?.protocolVersion||'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'chats',version:'1.2.0'}});
+  if(m.method==='initialize')return ok({protocolVersion:m.params?.protocolVersion||'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'chats',version:'1.4.0'}});
   if(m.method==='ping')return ok({});
   if(m.method==='tools/list')return ok({tools:[
     {name:'send_message',description:'Ask another linked chat of the user to do or answer something. It runs after your turn ends and its answer comes back to you as a new message.',inputSchema:{type:'object',properties:{to:{type:'string',enum:[...n.values()],description:'Name of the linked chat'},text:{type:'string',description:'The request, with everything the other chat needs to know; it does not see this conversation'}},required:['to','text']}},
