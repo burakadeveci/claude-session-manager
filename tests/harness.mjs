@@ -8,7 +8,7 @@ export const mk=(id,title,msgs,extra=[])=>fs.writeFileSync(P.join(PR,id+'.jsonl'
 export const env={...process.env,CLAUDE_CONFIG_DIR:C,XDG_DATA_HOME:P.join(T,'xdg'),OY_DATA:P.join(T,'data'),OY_CLAUDE:P.join(ROOT,'tests/fake-claude.mjs'),OY_TEST:'1',OY_LATEST:'http://127.0.0.1:'+(process.env.OY_LATEST_PORT||1)+'/package.json'};
 const servers=[];
 export const boot=()=>new Promise(r=>{const p=spawn(process.execPath,[P.join(ROOT,'src/server.mjs')],{env});servers.push(p);p.stderr.on('data',c=>{console.log('server:',c+'');bad++});p.stdout.once('data',c=>{p.url=(c+'').trim();r(p)});p.on('exit',()=>p.gone=true)});
-const ed=spawn(browser(),['--headless=new',...(process.env.CI?['--no-sandbox']:[]),'--remote-debugging-port=0','--user-data-dir='+P.join(T,'edge'),'--window-size=1280,860','--lang=tr','--no-first-run','about:blank'],{stdio:'ignore'});
+const ed=spawn(browser(),['--headless=new',...(process.env.CI?['--no-sandbox']:[]),'--remote-debugging-port=0','--user-data-dir='+P.join(T,'edge'),'--window-size=1280,860','--lang=en','--no-first-run','about:blank'],{stdio:'ignore'});
 let port;for(let i=0;i<80&&!port;i++){await zz(150);try{port=fs.readFileSync(P.join(T,'edge/DevToolsActivePort'),'utf8').split('\n')[0]}catch{}}
 const tg=(await(await fetch(`http://127.0.0.1:${port}/json`)).json()).find(x=>x.type==='page'),ws=new WebSocket(tg.webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);
 let id=0;const wait={};export const errs=[];ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id)wait[m.id](m.result||{});if(m.method==='Runtime.exceptionThrown')errs.push(m.params.exceptionDetails.exception?.description||m.params.exceptionDetails.text);if(m.method==='Log.entryAdded'&&!/status of 400|ERR_|AudioContext|may close only/.test(m.params.entry.text))errs.push(m.params.entry.text)};
@@ -33,6 +33,8 @@ export const send=async t=>{
   if(!await until('document.querySelector(".act .txt").value!=='+JSON.stringify(t),1500))console.log('  not sent:',t,await js('const a=document.activeElement,p=document.querySelector(".act");return JSON.stringify([a.tagName,a.className,p.dataset.id,p.querySelector(".txt").disabled,p.querySelector(".send").disabled,p.querySelector(".send").hidden,p.querySelector(".lock").innerText,document.querySelector("#dlg").open,document.hasFocus(),document.querySelector("#toast").innerText])'));
 };
 for(const d of['Page','Runtime','Log'])await cdp(d+'.enable');
+// --lang only works on Windows, so the page is told its language here.
+await cdp('Emulation.setUserAgentOverride',{userAgent:(await cdp('Browser.getVersion')).userAgent,acceptLanguage:'tr-TR'});
 // Several browsers starting at once: Edge then sometimes ignores --window-size and opens a tiny window.
 if(await js('return innerWidth')<1000)await cdp('Emulation.setDeviceMetricsOverride',{width:1254,height:767,deviceScaleFactor:1,mobile:false});
 
