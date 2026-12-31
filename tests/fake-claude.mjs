@@ -27,6 +27,8 @@ createInterface({input:process.stdin}).on('line',async l=>{
   const rest=own.replace(/(NOTE|SEND)<[^>]*>/g,'');
   if(/SLOW/.test(rest))await wait(900);
   if(answered){await say('SUMMARY of '+[...own.matchAll(/name="([^"]*)" kind="reply"/g)].map(m=>m[1]).sort().join(' + '));return end()}
+  if(rest.includes('PBASH')){const r=await ask('Bash',{command:'rm -rf <b>x</b>'});await say(r.behavior);return end()}
+  if(rest.includes('PPLAN')){const r=await ask('ExitPlanMode',{plan:'1. İlk **adım**'});await say(r.behavior);return end()}
   if(rest.includes('PERM')){const input={file_path:'a.txt',content:'<b>elma</b>'};out({type:'assistant',message:{content:[{type:'tool_use',name:'Write',input}]}});const r=await ask('Write',input);if(r.behavior==='allow')fs.writeFileSync('a.txt',r.updatedInput.content);await say(r.behavior==='allow'?'WROTE':'REFUSED');return end()}
   if(rest.includes('ASK')){const r=await ask('AskUserQuestion',{questions:[{question:'Hangi renk?',header:'Renk',multiSelect:false,options:[{label:'Mavi',description:'Deniz'},{label:'Yeşil',description:'Orman'}]}]});await say('CHOSE '+r.updatedInput.answers['Hangi renk?']);return end()}
   if(rest.includes('STEPS')){

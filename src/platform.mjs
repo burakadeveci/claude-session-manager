@@ -68,7 +68,7 @@ export function browser(){
   return which('google-chrome','google-chrome-stable','microsoft-edge','microsoft-edge-stable','chromium','chromium-browser','brave-browser');
 }
 // An address in the user's own default browser.
-export const openUrl=u=>WIN?start('rundll32.exe',['url.dll,FileProtocolHandler',u]):start(MAC?'/usr/bin/open':'xdg-open',[u]);
+export const openUrl=u=>process.env.OY_TEST?console.log('open '+u):WIN?start('rundll32.exe',['url.dll,FileProtocolHandler',u]):start(MAC?'/usr/bin/open':'xdg-open',[u]);
 export async function openWindow(url,data,win){
   if(process.env.OY_TEST)return console.log(url);
   const b=browser();
