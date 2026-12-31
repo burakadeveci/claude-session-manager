@@ -281,9 +281,18 @@ function rects(n,w,h,x=0,y=0,o={out:new Map(),gs:[]}){
   });
   return o;
 }
-const area=()=>{const e=$('work');return[Math.max(e.clientWidth,root&&!big?least(root,true):0),Math.max(e.clientHeight,root&&!big?least(root,false):0)]};
+// Rounded down, and with scroll bars only where the windows really do not fit. On screens scaled to 125 or 150 % the area is
+// e.g. 947.55 px wide; rounding up made a scroll bar come and go on every frame.
+const need=()=>root&&!big?[least(root,true),least(root,false)]:[0,0];
+function bars(){
+  const e=$('work'),r=e.getBoundingClientRect(),[w,h]=need(),set=(x,y)=>{e.style.overflow=(x?'scroll':'hidden')+' '+(y?'scroll':'hidden')};let x=w>Math.floor(r.width),y=h>Math.floor(r.height);
+  set(x,y);if(x!==y){const [W,H2]=room4();x||=w>W;y||=h>H2;set(x,y)}
+}
+const room4=()=>{const e=$('work'),r=e.getBoundingClientRect();return[Math.floor(r.width-Math.max(0,e.offsetWidth-e.clientWidth)),Math.floor(r.height-Math.max(0,e.offsetHeight-e.clientHeight))]};
+const area=()=>{const [w,h]=need(),[W,H2]=room4();return[Math.max(W,w),Math.max(H2,h)]};
 const box4=(e,[x,y,w,h])=>Object.assign(e.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
 let gt;function place(smooth){
+  bars();
   const [w,h]=area(),{out,gs}=big?{out:new Map([[big,[0,0,w,h]]]),gs:[]}:rects(root,w,h),B=$('panes');B.style.width=w+'px';B.style.height=h+'px';
   if(smooth){B.classList.add('glide');clearTimeout(gt);gt=setTimeout(()=>B.classList.remove('glide'),220)}
   for(const [id,p] of P){const r=out.get(id);p.el.classList.toggle('off',!r);if(r)box4(p.el,r)}
