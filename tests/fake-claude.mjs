@@ -33,7 +33,7 @@ createInterface({input:process.stdin}).on('line',async l=>{
   if(rest.includes('ASK')){const r=await ask('AskUserQuestion',{questions:[{question:'Hangi renk?',header:'Renk',multiSelect:false,options:[{label:'Mavi',description:'Deniz'},{label:'Yeşil',description:'Orman'}]}]});await say('CHOSE '+r.updatedInput.answers['Hangi renk?']);return end()}
   if(rest.includes('STEPS')){
     ev({type:'message_start'});ev({type:'content_block_start',content_block:{type:'thinking'}});ev({type:'content_block_delta',delta:{type:'thinking_delta',thinking:'önce bakayım'}});log('assistant',[{type:'thinking',thinking:'önce bakayım'}]);
-    const b=use('t1','Bash',{command:'echo <b>merhaba</b>'},'\u001b[32m<b>merhaba</b>\u001b[0m');await wait(500);b();
+    const b=use('t1','Bash',{command:'echo <b>merhaba</b>'},'\u001b[32m<b>merhaba</b>\u001b[0m');await wait(1500);b();
     use('t2','Edit',{file_path:'src/a.txt',old_string:'eski',new_string:'yeni'},'ok',{structuredPatch:[{newStart:7,lines:[' aynı','-eski','+yeni']}]})();use('t3','Read',{file_path:'yok.txt'},'File not found',null,true)();
     const d=P.join(C,'projects',proj,id,'subagents');fs.mkdirSync(d,{recursive:true});fs.writeFileSync(P.join(d,'agent-a1.meta.json'),JSON.stringify({agentType:'Explore',description:'Dosyaları ara',toolUseId:'t4'}));
     fs.writeFileSync(P.join(d,'agent-a1.jsonl'),[{type:'user',message:{content:'ara'}},{type:'assistant',message:{content:[{type:'tool_use',id:'s1',name:'Grep',input:{pattern:'gizli desen'}}]}},{type:'user',message:{content:[{type:'tool_result',tool_use_id:'s1',content:'bulundu'}]}}].map(x=>JSON.stringify({isSidechain:true,sessionId:id,timestamp:new Date().toISOString(),...x})).join('\n')+'\n');

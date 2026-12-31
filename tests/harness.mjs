@@ -9,7 +9,7 @@ export const env={...process.env,CLAUDE_CONFIG_DIR:C,XDG_DATA_HOME:P.join(T,'xdg
 const servers=[];
 export const boot=(root=ROOT)=>new Promise(r=>{const p=spawn(process.execPath,[P.join(root,'src/server.mjs')],{env});servers.push(p);p.stderr.on('data',c=>{console.log('server:',c+'');bad++});p.stdout.once('data',c=>{p.url=(c+'').trim();r(p)});p.on('exit',()=>p.gone=true)});
 const ed=spawn(browser(),[...(process.env.OY_FLAGS?process.env.OY_FLAGS.split(" "):[]),'--headless=new',...(process.env.CI?['--no-sandbox']:[]),'--remote-debugging-port=0','--user-data-dir='+P.join(T,'edge'),'--window-size=1280,860','--lang=en','--no-first-run','about:blank'],{stdio:'ignore'});
-let port;for(let i=0;i<80&&!port;i++){await zz(150);try{port=fs.readFileSync(P.join(T,'edge/DevToolsActivePort'),'utf8').split('\n')[0]}catch{}}
+let port;for(let i=0;i<400&&!port;i++){await zz(150);try{port=fs.readFileSync(P.join(T,'edge/DevToolsActivePort'),'utf8').split('\n')[0]}catch{}}
 const tg=(await(await fetch(`http://127.0.0.1:${port}/json`)).json()).find(x=>x.type==='page'),ws=new WebSocket(tg.webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);
 let id=0;const wait={};export const errs=[];ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id)wait[m.id](m.result||{});if(m.method==='Runtime.exceptionThrown')errs.push(m.params.exceptionDetails.exception?.description||m.params.exceptionDetails.text);if(m.method==='Log.entryAdded'&&!/status of 400|ERR_|AudioContext|may close only/.test(m.params.entry.text))errs.push(m.params.entry.text)};
 export const cdp=(method,params={})=>new Promise(r=>{wait[++id]=r;ws.send(JSON.stringify({id,method,params}))});
