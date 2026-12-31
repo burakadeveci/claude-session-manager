@@ -33,7 +33,8 @@ BINOFF:['Geri Dönüşüm Kutusu bu bilgisayarda kapalı. Kalıcı silmemek içi
 NOCLAUDE:['Claude Code bulunamadı. Kurulu olduğundan ve terminalde "claude" komutunun çalıştığından emin ol.','Claude Code was not found. Make sure it is installed and that "claude" works in a terminal.'],NOCWD:['Oturumun klasörü artık yok, bu yüzden devam edilemiyor.','The folder of this session no longer exists, so it cannot continue.'],
 BADTIME:['Gelecekte bir zaman seç.','Choose a time in the future.'],NOTERM:['Terminal programı bulunamadı.','No terminal program was found.'],BADNAME:['Bir ad yaz.','Enter a name.'],NODIR:['Böyle bir klasör yok.','There is no such folder.'],
 NOAUTO:['Bu Claude Code sürümünde Auto yok. Claude Code\'u güncelle ya da başka bir izin seç.','This version of Claude Code has no Auto mode. Update Claude Code or choose another permission.'],
-NOTYET:['Uygulama henüz GitHub\'da yayınlanmadı.','The app is not published on GitHub yet.'],OFFLINE:['GitHub\'a ulaşılamadı. İnternet bağlantını kontrol edip tekrar dene.','Could not reach GitHub. Check your connection and try again.'],GONE:['Bu soru artık geçerli değil.','This question is no longer open.'],EMPTY:['Mesaj boş.','The message is empty.'],TOOBIG:['Mesaj çok uzun.','The message is too long.'],DENIED:['Erişim reddedildi. Pencereyi kapatıp uygulamayı yeniden aç.','Access denied. Close the window and start the app again.']};
+NOTYET:['Uygulama henüz GitHub\'da yayınlanmadı.','The app is not published on GitHub yet.'],UPDATING:['Uygulama güncelleniyor. Birazdan tekrar dene.','The app is being updated. Try again in a moment.'],BADFILE:['İnen dosya eksik ya da bozuk. Hiçbir şey değişmedi, tekrar deneyebilirsin.','The download is incomplete or damaged. Nothing was changed; you can try again.'],INSTALL:['Kurulum tamamlanamadı. Eski sürüm geri kondu ve çalışıyor. GitHub\'dan indirip elle kurabilirsin.','The installation did not finish. The old version is back and works. You can download it from GitHub and install it by hand.'],SOURCE:['Bu kopya kurulu değil, kaynak klasöründen çalışıyor. Kendiliğinden güncellenemez.','This copy runs from its source folder and is not installed, so it cannot update itself.'],
+OFFLINE:['GitHub\'a ulaşılamadı. İnternet bağlantını kontrol edip tekrar dene.','Could not reach GitHub. Check your connection and try again.'],GONE:['Bu soru artık geçerli değil.','This question is no longer open.'],EMPTY:['Mesaj boş.','The message is empty.'],TOOBIG:['Mesaj çok uzun.','The message is too long.'],DENIED:['Erişim reddedildi. Pencereyi kapatıp uygulamayı yeniden aç.','Access denied. Close the window and start the app again.']};
 const say=e=>{const m=e.message||String(e);if(ERR[m])return L(...ERR[m]);return /Failed to fetch|network/i.test(m)?L('Uygulamanın arka planı kapanmış. Pencereyi kapatıp yeniden aç.','The background part of the app has stopped. Close the window and start the app again.'):m};
 
 async function api(op,body={},on){
@@ -516,7 +517,9 @@ function events(){
   const es=new EventSource('/events?t='+encodeURIComponent(TOKEN));
   es.onmessage=e=>{
     const m=JSON.parse(e.data);
-    if(m.t==='hello'){chats.clear();plans=m.plan||[];for(const r of m.runs)for(const x of r.log)turn({sid:r.sid,...x},true);hub(m.state);if(!first)rescan();first=false}
+    if(m.t==='hello'&&m.version!==BOOT.version)reborn(m.version);
+    else if(m.t==='upd')upState(m);
+    else if(m.t==='hello'){upState(m.upd);chats.clear();plans=m.plan||[];for(const r of m.runs)for(const x of r.log)turn({sid:r.sid,...x},true);hub(m.state);if(!first)rescan();first=false}
     else if(m.t==='hub')hub(m.state);
     else if(m.t==='plan'){plans=m.items;flow();attention();if($('dlg').open&&$('dlg').dataset.k==='plan')planList()}
     else if(m.t==='over'){if(!watching(m.sid))tell(m.sid,m.err?L('Bir hatayla durdu.','It stopped with an error.'):L('İş bitti.','The work is done.'),'done')}
@@ -850,15 +853,49 @@ function prefs(){
   $('dlg').dataset.k='prefs';if(f&&$(f))$(f).focus();$('dlg').scrollTop=y;
 }
 
+// ---- update ----
+let U={},upT;const git=()=>B(L('GitHub\'da aç','Open on GitHub'),()=>api('github').catch(e=>toast(say(e))));
+const upLook=()=>set.upd&&!U.st&&api('update',{},m=>{U={...m,st:U.st};upDraw()}).catch(()=>{});
+// One line for the note above the list and for the settings; `x` adds the button that hides the note.
+function upRow(x){
+  const go=t=>B(t,()=>api('upgrade').catch(e=>{U={...U,st:'fail',e:e.message};upDraw()}),{className:'main'}),s=t=>el('span',{className:'grow',textContent:t}),hide=x&&IB('close',L('Bu sürümü gösterme','Hide this version'),()=>{set.skip=U.latest||'';if(U.st==='fail')U.st='';save();upDraw()});
+  if(U.st==='get')return[s(L('Yeni sürüm indiriliyor…','Downloading the new version…'))];
+  if(U.st==='wait')return[s(L('Yeni sürüm hazır. Çalışan sohbetler bitince kurulacak.','The new version is ready. It is installed as soon as the working chats are done.')),B(L('Vazgeç','Cancel'),()=>api('upstop').catch(()=>{}))];
+  if(U.st==='put')return[s(L('Kuruluyor…','Installing…'))];
+  if(U.st==='new')return[s(L('Kuruldu. Uygulama yeniden başlıyor…','Installed. The app is starting again…'))];
+  if(U.st==='lost')return[s(L('Yeni sürüm kuruldu. Pencereyi kapatıp uygulamayı simgesinden yeniden aç.','The new version is installed. Close the window and start the app again from its icon.'))];
+  if(U.st==='fail')return[s(say(new Error(U.e))),go(L('Tekrar dene','Try again')),git(),hide];
+  return[s(L('Yeni sürüm var: ','A new version is out: ')+U.latest),U.can?go(L('Şimdi güncelle','Update now')):git(),hide];
+}
+function upDraw(){
+  const n=$('upn'),on=!!U.st||U.newer&&set.upd&&set.skip!==U.latest;n.hidden=!on;n.replaceChildren(...on?upRow(true).filter(Boolean):[]);
+  const o=document.querySelector('.about .up');if(o&&(U.st||U.newer))o.replaceChildren(...upRow().filter(Boolean));
+}
+function upState(m){
+  if(!m.st&&!U.st)return;U={...U,st:m.st,e:m.e};upDraw();clearTimeout(upT);if(m.st==='new')upT=setTimeout(()=>{U.st='lost';upDraw()},30000);
+}
+// The new version answers at the same address: load its page, and keep what was typed but not sent.
+function reborn(v){
+  for(const p of P.values())if(p.sid)p.txt.value?drafts.set(p.sid,p.txt.value):drafts.delete(p.sid);
+  try{sessionStorage.setItem('oy-keep',JSON.stringify({v,texts:[...drafts],fresh:[...S.values()].filter(s=>s.draft).map(({id,key,cwd,name,proj,fork,at})=>({id,key,cwd,name,proj,fork,at}))}))}catch{}
+  location.reload();
+}
+const kept=(()=>{try{const k=JSON.parse(sessionStorage.getItem('oy-keep'));sessionStorage.removeItem('oy-keep');return k}catch{}})();for(const [k,t] of kept?.texts||[])drafts.set(k,t);
+function back(){
+  if(!kept)return;for(const s of kept.fresh)if(!byId(s.id)){const o=s.fork&&byId(s.fork);S.set(s.key,{sig:'',mtime:0,size:0,first:0,msgs:[],n:0,f:'',...(o||{}),...s,size:0,draft:true});openPane('c:'+s.id,{beside:true})}
+  draw();toast(L('Uygulama güncellendi: ','The app was updated: ')+BOOT.version,8000);
+}
+
 function about(){
-  const out=el('div',{className:'small up'});out.setAttribute('role','status');const git=()=>B(L('GitHub\'da aç','Open on GitHub'),()=>api('github').catch(e=>toast(say(e))));
+  const out=el('div',{className:'small up'});out.setAttribute('role','status');
   const b=B(L('Güncellemeyi denetle','Check for updates'),async()=>{b.disabled=true;out.textContent=L('Bakılıyor…','Checking…');
-    try{await api('update',{},m=>out.replaceChildren(m.newer?L(`Yeni sürüm var: ${m.latest}. GitHub\'dan indirip kurulumu yeniden çalıştır. `,`A new version is out: ${m.latest}. Download it from GitHub and run the installer again. `):L('En güncel sürümü kullanıyorsun. ','You have the latest version. '),git()))}catch(e){out.textContent=say(e)}b.disabled=false},{id:'upd'});
+    try{await api('update',{},m=>{U={...m,st:U.st};if(m.newer)upDraw();else out.replaceChildren(L('En güncel sürümü kullanıyorsun. ','You have the latest version. '),git())})}catch(e){out.textContent=say(e)}b.disabled=false},{id:'upd'});if(U.newer||U.st)out.replaceChildren(...upRow());
   return el('div',{className:'set about'},el('b',{textContent:L('Hakkında','About')}),el('div',{className:'small',textContent:`${L('Oturum Yöneticisi','Session Manager')} ${BOOT.version} · ${L('MIT lisansı, açık kaynak','MIT licence, open source')} · ${L('Anthropic\'in resmi ürünü değildir','Not an official Anthropic product')}`}),
-    el('div',{className:'row'},b),out,
+    el('div',{className:'row'},b),out,tick(L('Yeni sürüm çıkınca haber ver','Tell me when a new version is out'),set.upd,v=>{set.upd=v;if(v)set.skip='';save();upDraw();if(v)upLook()},L('Uygulama açılınca GitHub\'dan yalnız sürüm numarasına bakar. Sen basmadan hiçbir şey kurulmaz.','When the app opens, it only looks up the version number on GitHub. Nothing is installed until you press the button.')),
     el('details',{},el('summary',{textContent:L('Nasıl çalışır?','How does it work?')}),el('ul',{className:'small'},...[
       L('Claude Code\'un bu bilgisayara kaydettiği konuşmaları okur ve listeler. Hiçbirini başka bir yere yüklemez.','It reads and lists the conversations that Claude Code saved on this computer. It uploads none of them.'),
       L('Mesaj gönderdiğinde arka planda kendi Claude Code\'unu çalıştırır; hesabın ve planın aynen kullanılır.','When you send a message, it runs your own Claude Code in the background, with your account and plan.'),
+      L('Açılınca GitHub\'dan yeni sürüm var mı diye bakar; bunu yukarıdan kapatabilirsin. Güncelleme yalnız sen basınca kurulur, bozuk çıkarsa eski sürüm kalır.','When it opens, it asks GitHub whether there is a new version; you can turn that off above. An update is installed only when you press the button, and if it is damaged the old version stays.'),
       L('Yalnız bu bilgisayardan erişilir. Pencereyi kapatınca çalışan sohbetler işini bitirir, sonra arka plan da kendini kapatır.','It can only be reached from this computer. When you close the window, working chats finish first; then the background part closes too.'),
       L('Hatırlatıcı ya da görev kurarsan, işletim sisteminin zamanlayıcısına yalnız bir sonraki saat yazılır. Metinler uygulamanın kendi klasöründe kalır.','If you set a reminder or a task, only the next time is written to the system\'s scheduler. The texts stay in the app\'s own folder.'),
       L('Klasörler ve bağlantılar uygulamanın kendi ayarlarında durur. Dosyalarının yeri değişmez.','Folders and links are kept in the app\'s own settings. Your files stay where they are.')].map(t=>el('li',{textContent:t})))));
@@ -886,5 +923,5 @@ $('all').onchange=e=>{for(const s of list)if(!locked(s))e.target.checked?sel.add
 $('bdel').onclick=()=>ask([...sel].map(k=>S.get(k)).filter(Boolean));
 document.addEventListener('keydown',e=>{if(e.key==='f'&&(e.ctrlKey||e.metaKey)&&!$('app').hidden&&!$('dlg').open){e.preventDefault();if(closed){closed=false;sideBar()}$('q').focus();$('q').select()}});
 events();
-scan().then(()=>flow());
+scan().then(()=>{flow();back();upLook();setInterval(upLook,12*36e5)});
 }

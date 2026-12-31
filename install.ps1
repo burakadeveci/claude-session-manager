@@ -52,9 +52,10 @@ try {
   }
   Copy-Item "$PSScriptRoot\package.json", "$PSScriptRoot\LICENSE" $app -Force
   $name = if ($tr) { "Oturum Y$([char]0xF6)neticisi" } else { 'Session Manager' }
-  $link = Join-Path ([Environment]::GetFolderPath('Desktop')) "$name.lnk"
+  $desk = if ($env:OY_DESKTOP) { $env:OY_DESKTOP } else { [Environment]::GetFolderPath('Desktop') } # OY_DESKTOP: for the tests
+  $link = Join-Path $desk "$name.lnk"
   # WScript.Shell cannot save to every non-English path, so save to TEMP first and move.
-  $tmp = Join-Path $env:TEMP 'oy-shortcut.lnk'
+  $tmp = Join-Path $env:TEMP "oy-shortcut-$PID.lnk"
   $s = (New-Object -ComObject WScript.Shell).CreateShortcut($tmp)
   $s.TargetPath = "$env:SystemRoot\System32\conhost.exe"
   $s.Arguments = "--headless `"$node`" `"$app\src\server.mjs`""

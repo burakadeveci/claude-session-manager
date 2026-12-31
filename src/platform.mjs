@@ -8,6 +8,8 @@ export const which=(...names)=>{for(const n of names)for(const d of PATHS){const
 export const start=(cmd,args,o={})=>new Promise((ok,no)=>{const p=spawn(cmd,args,{detached:true,stdio:'ignore',env:childEnv(),...o});p.on('error',no);p.on('spawn',()=>{p.unref();ok()})});
 const run=(cmd,args,o={})=>new Promise((ok,no)=>{const p=spawn(cmd,args,{windowsHide:true,stdio:'ignore',env:childEnv(),...o});p.on('error',no);p.on('close',ok)});
 
+// Where the installers put the app.
+export const APP=WIN?P.join(process.env.LOCALAPPDATA||HOME,'Programs/OturumYoneticisi'):MAC?P.join(HOME,'Library/Application Support/OturumYoneticisi/app'):P.join(process.env.XDG_DATA_HOME||P.join(HOME,'.local/share'),'oturum-yoneticisi');
 export const claudeBin=()=>process.env.OY_CLAUDE||(WIN?which('claude.exe','claude.cmd'):which('claude'));
 // Does this version of Claude Code know an option? Unknown ones would stop every message.
 let help;export const supports=o=>(help||=new Promise(ok=>{

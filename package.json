@@ -1,6 +1,6 @@
 {
   "name": "claude-session-manager",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "description": "Desktop window to find, read, rename, delete and continue Claude Code sessions",
   "type": "module",
   "private": true,

@@ -21,7 +21,7 @@
 - **Klasörler:** Oturumları klasörlere sürükle. Dosyaların yeri değişmez.
 - **Sohbetleri konuştur:** Aynı klasördeki ya da eşleştirdiğin sohbetler birbirinden iş isteyebilir ve birbirine not bırakabilir. Ayrıntısı aşağıda.
 - **Temizle:** Oturumları yeniden adlandır, tek tek ya da topluca sil. Silinenler Geri Dönüşüm Kutusu'na gider; terminalde açık olan oturuma dokunulmaz.
-- **Ayarlar:** Açık veya koyu tema, istediğin renk, yazı boyutu ve tipi, açılış ekranı, klavye kısayolları, Türkçe veya İngilizce, ses ve bildirimler, güncelleme denetimi.
+- **Ayarlar:** Açık veya koyu tema, istediğin renk, yazı boyutu ve tipi, açılış ekranı, klavye kısayolları, Türkçe veya İngilizce, ses ve bildirimler, güncelleme.
 
 ## Kurulum
 
@@ -33,7 +33,7 @@ Claude Code (yukarıya bak) ve pencere için Microsoft Edge, Chrome, Brave ya da
    - **macOS veya Linux:** Klasörde bir terminal açıp `sh install.sh` çalıştır.
 3. **Oturum Yöneticisi**'ni masaüstünden ya da uygulamalarından aç.
 
-İndirdiğin klasörü sonra silebilirsin. Güncellemek için yeniden indirip kurulumu tekrar çalıştır. Kaldırmak için `uninstall.cmd` ya da `sh uninstall.sh` çalıştır; oturumların kalır.
+İndirdiğin klasörü sonra silebilirsin. Yeni sürüm çıkınca uygulama haber verir: **Şimdi güncelle** düğmesine bas; çalışan sohbet kalmayınca indirir, kurar ve yeniden açılır. Sen basmadan hiçbir şey kurulmaz, bir aksilik olursa eski sürüm kalır. (1.4.1 ve öncesinden geçerken bir kez daha indirip kurulumu çalıştır.) Kaldırmak için `uninstall.cmd` ya da `sh uninstall.sh` çalıştır; oturumların kalır.
 
 Uygulama Windows'ta geliştirildi. macOS ve Linux'ta otomatik test ediliyor ama henüz az kişi kullandı; bir sorun görürsen issue aç.
 
@@ -69,7 +69,7 @@ Bir sohbette ya da `CLAUDE.md` içinde verdiğin talimatlar bunların hepsinden 
 
 ## Gizlilik ve güvenlik
 
-İnternette bir sunucusu, istatistik toplaması ya da hesabı yoktur. Küçük bir Node.js süreci yalnız `127.0.0.1` adresini dinler, her açılışta yeni bir rastgele anahtar üretir, anahtarsız ya da başka sitelerden gelen istekleri reddeder ve pencereyi kapatınca birkaç saniye içinde, çalışan sohbet varsa o bitince kapanır. Yalnız belirli işleri yapabilir: listelemek, okumak, yeniden adlandırmak, kutuya taşımak, sohbet, bağlı sohbetler arasında mesaj iletmek, zamanlayıcısını kurmak; terminali, klasörü, claude.ai'daki bir artifact'ı ya da bize yazılacak bir e-postayı açmak. Claude'a gönderdiğin mesajlar dışında, burada okuduğun hiçbir şey bilgisayarından çıkmaz.
+İnternette bir sunucusu, istatistik toplaması ya da hesabı yoktur. Açılınca (ve açık kaldıkça günde iki kez) GitHub'dan yalnız en yeni sürümün numarasını okur; bunu Ayarlar'dan kapatabilirsin. Güncellemeyi yalnız sen düğmeye basınca indirir. Küçük bir Node.js süreci yalnız `127.0.0.1` adresini dinler, her açılışta yeni bir rastgele anahtar üretir, anahtarsız ya da başka sitelerden gelen istekleri reddeder ve pencereyi kapatınca birkaç saniye içinde, çalışan sohbet varsa o bitince kapanır. Yalnız belirli işleri yapabilir: listelemek, okumak, yeniden adlandırmak, kutuya taşımak, sohbet, bağlı sohbetler arasında mesaj iletmek, zamanlayıcısını kurmak; terminali, klasörü, claude.ai'daki bir artifact'ı ya da bize yazılacak bir e-postayı açmak. Claude'a gönderdiğin mesajlar dışında, burada okuduğun hiçbir şey bilgisayarından çıkmaz.
 
 ## Geliştirme
 

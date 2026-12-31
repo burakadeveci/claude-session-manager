@@ -164,7 +164,7 @@ export function mcp(key,m){
   const k=keys.get(key);if(!k)return null;
   if(m.id===undefined)return undefined;
   const ok=result=>({jsonrpc:'2.0',id:m.id,result}),say=(text,isError=false)=>ok({content:[{type:'text',text}],isError}),ps=peers(k.sid),n=names(ps);
-  if(m.method==='initialize')return ok({protocolVersion:m.params?.protocolVersion||'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'chats',version:'1.4.1'}});
+  if(m.method==='initialize')return ok({protocolVersion:m.params?.protocolVersion||'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'chats',version:'1.4.2'}});
   if(m.method==='ping')return ok({});
   if(m.method==='tools/list')return ok({tools:[
     {name:'send_message',description:'Ask another linked chat of the user to do or answer something. It runs after your turn ends and its answer comes back to you as a new message.',inputSchema:{type:'object',properties:{to:{type:'string',enum:[...n.values()],description:'Name of the linked chat'},text:{type:'string',description:'The request, with everything the other chat needs to know; it does not see this conversation'}},required:['to','text']}},

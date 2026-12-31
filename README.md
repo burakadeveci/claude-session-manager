@@ -21,7 +21,7 @@ A small desktop app for Windows, macOS and Linux that lists your [Claude Code](h
 - **Folders:** drag sessions into folders. Files are not moved.
 - **Let chats talk to each other:** chats in one folder, or any two that you link, can ask each other for work and leave each other notes. See below.
 - **Clean up:** rename sessions, or delete one or many. Deleted sessions go to the Recycle Bin or trash, and a session that is open in a terminal is never touched.
-- **Settings:** light or dark theme, any colour, text size and font, what opens first, keyboard shortcuts, English or Turkish, sound and notifications, a check for updates.
+- **Settings:** light or dark theme, any colour, text size and font, what opens first, keyboard shortcuts, English or Turkish, sound and notifications, updates.
 
 ## Install
 
@@ -33,7 +33,7 @@ You need Claude Code (see above) and Microsoft Edge, Chrome, Brave or Chromium f
    - **macOS or Linux:** open a terminal in the folder and run `sh install.sh`.
 3. Open **Session Manager** from your desktop or your apps.
 
-You can delete the download afterwards. To update, download again and run the installer again. To remove the app, run `uninstall.cmd` or `sh uninstall.sh`; your sessions stay.
+You can delete the download afterwards. When a new version is out, the app shows a note: press **Update now** and it downloads, installs and starts again, once no chat is working. Nothing is installed without your click, and if anything goes wrong the old version stays. (From 1.4.1 or older: download again and run the installer once more.) To remove the app, run `uninstall.cmd` or `sh uninstall.sh`; your sessions stay.
 
 The app was made on Windows. On macOS and Linux it is tested automatically, but has seen little use by people yet: please open an issue if something is off.
 
@@ -69,7 +69,7 @@ Your own instructions in a chat or in `CLAUDE.md` come before all of this.
 
 ## Privacy and security
 
-The app has no server on the internet, no analytics and no account. It looks for a new version on GitHub only when you press the button for it. A small Node.js process listens on `127.0.0.1` only, makes a new random key on every start, refuses requests without it or from other sites, and exits a few seconds after you close the window, or once the chats that are still working are done. It can only do a fixed list of things: list, read, rename, recycle, chat, show folder names for a new chat, pass messages between linked chats, set its timer, and open the terminal, a folder, an artifact on claude.ai or a new e-mail to us. Nothing you read here leaves your computer, except the messages that you send to Claude.
+The app has no server on the internet, no analytics and no account. When it opens (and twice a day while open) it reads the newest version number from GitHub; you can turn that off in the settings. It downloads an update only when you press the button. A small Node.js process listens on `127.0.0.1` only, makes a new random key on every start, refuses requests without it or from other sites, and exits a few seconds after you close the window, or once the chats that are still working are done. It can only do a fixed list of things: list, read, rename, recycle, chat, show folder names for a new chat, pass messages between linked chats, set its timer, and open the terminal, a folder, an artifact on claude.ai or a new e-mail to us. Nothing you read here leaves your computer, except the messages that you send to Claude.
 
 ## Development
 
