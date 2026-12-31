@@ -2,7 +2,7 @@
 // Listens on 127.0.0.1 only, with a new key on every start. It exits a few seconds after its window closes,
 // or, if chats are still working then, when they are done.
 import http from 'http';import fs from 'fs';import P from 'path';import os from 'os';import {Worker} from 'worker_threads';import {randomBytes,randomUUID,timingSafeEqual} from 'crypto';
-import {PROJECTS,DATA,UUID,ls,liveIds,sideDirs} from './paths.mjs';import * as chat from './chat.mjs';import * as hub from './hub.mjs';import * as plan from './plan.mjs';import * as up from './update.mjs';import {recycle,terminal,reveal,openWindow,openUrl} from './platform.mjs';
+import {PROJECTS,DATA,UUID,ls,liveIds,sideDirs} from './paths.mjs';import * as chat from './chat.mjs';import * as hub from './hub.mjs';import * as plan from './plan.mjs';import * as up from './update.mjs';import * as icon from './icon.mjs';import {recycle,terminal,reveal,openWindow,openUrl} from './platform.mjs';
 const PUB=P.join(import.meta.dirname,'..','public'),SET=P.join(DATA,'settings.json'),VIEW=P.join(DATA,'view.json'),RUN=P.join(DATA,'instance.json');
 const DUE=process.argv.includes('--due'); // started by the system's scheduler: no window unless there is something to say
 const VERSION=JSON.parse(fs.readFileSync(P.join(import.meta.dirname,'..','package.json'),'utf8')).version;
@@ -21,7 +21,7 @@ const free=b=>{const f=file(b);if(chat.busy(b.id))fail('BUSY');if(liveIds(chat.p
 const dir=d=>typeof d==='string'&&P.isAbsolute(d)&&fs.existsSync(d)&&fs.statSync(d).isDirectory()?d:null;
 
 const settings=()=>{let s={};try{s=JSON.parse(fs.readFileSync(SET,'utf8'))}catch{}return clean(s)};
-const clean=s=>({theme:['light','dark'].includes(s.theme)?s.theme:'system',color:/^#[0-9a-f]{6}$/i.test(s.color)?s.color:'#5f7688',lang:['tr','en'].includes(s.lang)?s.lang:'auto',start:chat.MODES.includes(s.start)?s.start:'auto',sound:s.sound!==false,notify:s.notify!==false,doneSound:s.doneSound!==false,doneNotify:s.doneNotify!==false,leave:s.leave!==false,upd:s.upd!==false,tour:s.tour!==false,skip:up.VER.test(s.skip)?s.skip:'',
+const clean=s=>({theme:['light','dark'].includes(s.theme)?s.theme:'system',color:/^#[0-9a-f]{6}$/i.test(s.color)?s.color:'#5f7688',lang:['tr','en'].includes(s.lang)?s.lang:'auto',start:chat.MODES.includes(s.start)?s.start:'auto',sound:s.sound!==false,notify:s.notify!==false,doneSound:s.doneSound!==false,doneNotify:s.doneNotify!==false,leave:s.leave!==false,upd:s.upd!==false,tour:s.tour!==false,icon:['lines','chat','panes','prompt','folder','star','own'].includes(s.icon)?s.icon:'lines',iconc:/^#[0-9a-f]{6}$/i.test(s.iconc)?s.iconc:'#0b0c0d',skip:up.VER.test(s.skip)?s.skip:'',
   open:['last','home','empty','new'].includes(s.open)?s.open:'last',compact:s.compact===0||chat.COMPACT.includes(s.compact)?s.compact:4e5,model:chat.MODELS.includes(s.model)?s.model:null,effort:chat.EFFORTS.includes(s.effort)?s.effort:null,
   size:Number.isInteger(s.size)&&s.size>=12&&s.size<=24?s.size:16,font:/^[\w .-]{1,40}$/.test(s.font||'')?s.font:''});
 const json=(f,d)=>{try{return JSON.parse(fs.readFileSync(f,'utf8'))}catch{return d}};
@@ -60,6 +60,8 @@ const ops={
   async resume(b){free(b);await terminal(dir(hub.cwdOf(b.id)||b.cwd)||os.homedir(),b.id,DATA)},
   async reveal(b){await reveal(file(b))},
   async settings(b){fs.mkdirSync(DATA,{recursive:true});fs.writeFileSync(SET,JSON.stringify(clean(b),null,1))},
+  // The icon of the app: pictures drawn by the page, or `reset` for the original one.
+  async icon(b,w){if(installing)fail('UPDATING');const n=await icon.set(b);w({t:'icon',n});out(views,{t:'icon',v:icon.own()?.v||''})},
   // Starts a turn; what happens next arrives over /events.
   async chat(b){
     if(installing)fail('UPDATING');
@@ -155,6 +157,8 @@ const srv=http.createServer(async(q,r)=>{
   let u;try{u=new URL(q.url,'http://x')}catch{return no(400,'')}
   if(q.headers.host!==host)return no(403,'DENIED');
   if(q.method==='GET'){
+    // A picture of the user's own is only shown to our own pages.
+    if(u.pathname==='/icon.png'&&good(u.searchParams.get('t'))){const i=icon.own();if(i){r.writeHead(200,{'content-type':'image/png','cache-control':'no-store'});return r.end(fs.readFileSync(i.file))}}
     if(ASSETS.includes(u.pathname)){r.writeHead(200,{'content-type':TYPES[P.extname(u.pathname)]+(u.pathname.endsWith('png')?'':'; charset=utf-8'),'cache-control':'no-store'});return r.end(fs.readFileSync(P.join(PUB,u.pathname)))}
     if(!good(u.searchParams.get('t')))return no(403,'DENIED');
     if(u.pathname==='/events'){
@@ -174,7 +178,7 @@ const srv=http.createServer(async(q,r)=>{
     const small=u.pathname==='/small';if(u.pathname!=='/'&&!small)return no(404,'');
     const s=settings(),boot=JSON.stringify(small?{set:s}:{set:s,view:json(VIEW,null),version:VERSION,mail:MAIL}).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
     r.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','referrer-policy':'no-referrer','x-frame-options':'DENY','x-content-type-options':'nosniff','content-security-policy':"default-src 'none';script-src 'self';style-src 'self' 'unsafe-inline';img-src 'self' data:;connect-src 'self';base-uri 'none';form-action 'none'"});
-    return r.end(fs.readFileSync(P.join(PUB,small?'small.html':'index.html'),'utf8').replace('<html',()=>`<html data-theme="${s.theme}" data-boot="${boot}" style="--c:${s.color}"`));
+    return r.end(fs.readFileSync(P.join(PUB,small?'small.html':'index.html'),'utf8').replace('/icon.png',()=>`/icon.png?t=${TOK}&v=${icon.own()?.v||''}`).replace('<html',()=>`<html data-theme="${s.theme}" data-boot="${boot}" style="--c:${s.color}"`));
   }
   if(u.pathname==='/mcp'){ // Claude Code calls this with a key that lives as long as one turn
     if(q.method!=='POST'||q.headers.origin)return no(405,'');

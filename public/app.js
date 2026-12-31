@@ -33,7 +33,7 @@ BINOFF:['Geri Dönüşüm Kutusu bu bilgisayarda kapalı. Kalıcı silmemek içi
 NOCLAUDE:['Claude Code bulunamadı. Kurulu olduğundan ve terminalde "claude" komutunun çalıştığından emin ol.','Claude Code was not found. Make sure it is installed and that "claude" works in a terminal.'],NOCWD:['Oturumun klasörü artık yok, bu yüzden devam edilemiyor.','The folder of this session no longer exists, so it cannot continue.'],
 BADTIME:['Gelecekte bir zaman seç.','Choose a time in the future.'],NOTERM:['Terminal programı bulunamadı.','No terminal program was found.'],BADNAME:['Bir ad yaz.','Enter a name.'],NODIR:['Böyle bir klasör yok.','There is no such folder.'],
 NOAUTO:['Bu Claude Code sürümünde Auto yok. Claude Code\'u güncelle ya da başka bir izin seç.','This version of Claude Code has no Auto mode. Update Claude Code or choose another permission.'],
-NOTYET:['Uygulama henüz GitHub\'da yayınlanmadı.','The app is not published on GitHub yet.'],UPDATING:['Uygulama güncelleniyor. Birazdan tekrar dene.','The app is being updated. Try again in a moment.'],BADFILE:['İnen dosya eksik ya da bozuk. Hiçbir şey değişmedi, tekrar deneyebilirsin.','The download is incomplete or damaged. Nothing was changed; you can try again.'],INSTALL:['Kurulum tamamlanamadı. Eski sürüm geri kondu ve çalışıyor. GitHub\'dan indirip elle kurabilirsin.','The installation did not finish. The old version is back and works. You can download it from GitHub and install it by hand.'],SOURCE:['Bu kopya kurulu değil, kaynak klasöründen çalışıyor. Kendiliğinden güncellenemez.','This copy runs from its source folder and is not installed, so it cannot update itself.'],
+NOTYET:['Uygulama henüz GitHub\'da yayınlanmadı.','The app is not published on GitHub yet.'],ICON:['Simge değiştirilemedi. Eski simge duruyor.','The icon could not be changed. The old one is still there.'],UPDATING:['Uygulama güncelleniyor. Birazdan tekrar dene.','The app is being updated. Try again in a moment.'],BADFILE:['İnen dosya eksik ya da bozuk. Hiçbir şey değişmedi, tekrar deneyebilirsin.','The download is incomplete or damaged. Nothing was changed; you can try again.'],INSTALL:['Kurulum tamamlanamadı. Eski sürüm geri kondu ve çalışıyor. GitHub\'dan indirip elle kurabilirsin.','The installation did not finish. The old version is back and works. You can download it from GitHub and install it by hand.'],SOURCE:['Bu kopya kurulu değil, kaynak klasöründen çalışıyor. Kendiliğinden güncellenemez.','This copy runs from its source folder and is not installed, so it cannot update itself.'],
 OFFLINE:['GitHub\'a ulaşılamadı. İnternet bağlantını kontrol edip tekrar dene.','Could not reach GitHub. Check your connection and try again.'],GONE:['Bu soru artık geçerli değil.','This question is no longer open.'],EMPTY:['Mesaj boş.','The message is empty.'],TOOBIG:['Mesaj çok uzun.','The message is too long.'],DENIED:['Erişim reddedildi. Pencereyi kapatıp uygulamayı yeniden aç.','Access denied. Close the window and start the app again.']};
 const say=e=>{const m=e.message||String(e);if(ERR[m])return L(...ERR[m]);return /Failed to fetch|network/i.test(m)?L('Uygulamanın arka planı kapanmış. Pencereyi kapatıp yeniden aç.','The background part of the app has stopped. Close the window and start the app again.'):m};
 
@@ -476,7 +476,7 @@ let audio;function beep(){
 }
 function tell(id,what,kind){
   if(kind==='done'?set.doneSound:set.sound)beep();if(!(kind==='done'?set.doneNotify:set.notify))return;const open=()=>{window.focus();$('toast').hidden=true;openPane('c:'+id,{beside:true})};
-  if('Notification'in window&&Notification.permission==='granted'){try{const n=new Notification(nameOf(id),{body:what,tag:id,icon:'/icon.png',silent:true});n.onclick=()=>{n.close();open()};return}catch{}}
+  if('Notification'in window&&Notification.permission==='granted'){try{const n=new Notification(nameOf(id),{body:what,tag:id,icon:FAV.href,silent:true});n.onclick=()=>{n.close();open()};return}catch{}}
   toast(el('span',{textContent:nameOf(id)+': '+what}),20000,B(L('Göster','Show'),open));$('toast').dataset.chat=id;
 }
 const rescan=async()=>{while(scanning)await scanning;await scan()};
@@ -519,12 +519,13 @@ function events(){
     const m=JSON.parse(e.data);
     if(m.t==='hello'&&m.version!==BOOT.version)reborn(m.version);
     else if(m.t==='upd')upState(m);
+    else if(m.t==='icon')FAV.href=`/icon.png?t=${TOKEN}&v=${m.v}`;
     else if(m.t==='hello'){upState(m.upd);chats.clear();plans=m.plan||[];for(const r of m.runs)for(const x of r.log)turn({sid:r.sid,...x},true);hub(m.state);if(!first)rescan();first=false}
     else if(m.t==='hub')hub(m.state);
     else if(m.t==='plan'){plans=m.items;flow();attention();if($('dlg').open&&$('dlg').dataset.k==='plan')planList()}
     else if(m.t==='over'){if(!watching(m.sid))tell(m.sid,m.err?L('Bir hatayla durdu.','It stopped with an error.'):L('İş bitti.','The work is done.'),'done')}
     else if(m.t==='remind'){rings.push(m.item);flow();if(set.sound)beep();const x=m.item;if(closed)toast(L('Hatırlatma: ','Reminder: ')+x.text,20000);
-      if(set.notify&&'Notification'in window&&Notification.permission==='granted')try{const n=new Notification(L('Hatırlatma','Reminder'),{body:x.text,tag:x.id,icon:'/icon.png',silent:true});n.onclick=()=>{n.close();window.focus();if(x.sid)openPane('c:'+x.sid,{beside:true})}}catch{}}
+      if(set.notify&&'Notification'in window&&Notification.permission==='granted')try{const n=new Notification(L('Hatırlatma','Reminder'),{body:x.text,tag:x.id,icon:FAV.href,silent:true});n.onclick=()=>{n.close();window.focus();if(x.sid)openPane('c:'+x.sid,{beside:true})}}catch{}}
     else if(m.t==='missed'){if(set.sound)beep();toast(L('Görev çalışmadı: ','A task did not run: ')+m.item.text.slice(0,100)+(m.e!=='LATE'?' ('+say(m.e)+')':''),12000)}
     else if(m.t==='live'){const n=new Set(m.ids),gone=[...live].some(x=>!n.has(x));live=n;if($('app').hidden)return;if(gone)rescan();else{draw();for(const p of P.values())fresh(p)}}
     else turn(m);
@@ -838,6 +839,7 @@ function prefs(){
   dialog(L('Ayarlar','Settings'),[
     h3(L('Görünüm','Look')),set1(L('Tema','Theme'),seg('theme',[['system',L('Sistem','System')],['light',L('Açık','Light')],['dark',L('Koyu','Dark')]])),
     set1(L('Renk','Colour'),el('div',{className:'row'},...COLORS.map(([v,t,e])=>{const b=press(B('',()=>{set.color=v;save();prefs()},{className:'sw',id:'c-'+v.slice(1)}),set.color===v);b.dataset.tip=L(t,e);b.setAttribute('aria-label',L(t,e));b.style.background=v;return b}),cus)),
+    set1(L('Uygulamanın simgesi','Icon of the app'),el('div',{className:'row'},el('img',{src:FAV.href,alt:'',className:'icn'}),B(L('Simgeyi değiştir','Change the icon'),iconPick))),
     set1(L('Sohbet yazısı','Text of the chats'),font,el('div',{className:'row nw'},el('span',{textContent:'A',style:'font-size:12px'}),size,el('span',{textContent:'A',style:'font-size:22px'}),px)),
     set1(L('Dil','Language'),seg('lang',[['auto',L('Otomatik','Automatic')],['tr','Türkçe'],['en','English']])),
     set1(L('Uygulama açılınca','When the app opens'),seg('open',[['last',L('Son pencereler','Last windows')],['home',L('Ana sayfa','Home')],['empty',L('Boş ekran','Empty screen')],['new',L('Yeni sohbet','New chat')]])),
@@ -851,6 +853,44 @@ function prefs(){
     set1(L('Bize ulaşın','Contact us'),el('div',{className:'small',textContent:L('Soru, hata ya da öneri için: ','For questions, problems or ideas: ')+BOOT.mail}),el('div',{className:'row'},B(L('E-posta yaz','Write an e-mail'),()=>api('mail').catch(e=>toast(say(e)))),B(L('Adresi kopyala','Copy the address'),()=>copy(BOOT.mail,L('Adres kopyalandı.','Address copied.'))))),
     about()],[],L('Kapat','Close'));
   $('dlg').dataset.k='prefs';if(f&&$(f))$(f).focus();$('dlg').scrollTop=y;
+}
+
+// ---- icon of the app ----
+// Drawn here in every size, on a square of 256. The first one is the original.
+const FAV=document.querySelector('link[rel=icon]'),ICONS={
+  lines:['Satırlar','Lines',(c,m,d,a)=>{for(const [y,w,f] of[[49,136,d],[93,160,m],[137,96,a],[181,128,d]]){c.fillStyle=f;c.fillRect(48,y,w,22)}}],
+  chat:['Konuşma balonu','Speech bubble',(c,m,d,a)=>{c.fillStyle=m;c.beginPath();c.roundRect(46,56,164,116,30);c.moveTo(80,160);c.lineTo(80,212);c.lineTo(134,166);c.fill();}],
+  panes:['Pencereler','Windows',(c,m,d,a)=>{for(const [x,y,f] of[[50,50,m],[134,50,d],[50,134,d],[134,134,a]]){c.fillStyle=f;c.beginPath();c.roundRect(x,y,72,72,12);c.fill()}}],
+  prompt:['Komut satırı','Command line',(c,m,d,a)=>{c.lineWidth=24;c.lineCap=c.lineJoin='round';c.strokeStyle=m;c.beginPath();c.moveTo(64,82);c.lineTo(112,128);c.lineTo(64,174);c.stroke();c.strokeStyle=a;c.beginPath();c.moveTo(134,176);c.lineTo(192,176);c.stroke()}],
+  folder:['Klasör','Folder',(c,m,d,a)=>{c.fillStyle=d;c.beginPath();c.roundRect(46,62,84,60,14);c.fill();c.fillStyle=m;c.beginPath();c.roundRect(46,84,164,112,14);c.fill()}],
+  star:['Yıldız','Star',(c,m)=>{c.fillStyle=c.strokeStyle=m;c.lineWidth=14;c.lineJoin='round';c.beginPath();for(let i=0;i<10;i++){const r=i%2?38:84,w=Math.PI*(i/5-.5);c.lineTo(128+r*Math.cos(w),134+r*Math.sin(w))}c.closePath();c.fill();c.stroke()}]};
+const ICON0='#0b0c0d',ICONSIZES=[16,24,32,48,64,128,256];
+// `k` is one of the drawings, or a picture of the user's own, which is shown whole.
+function drawIcon(k,color,n){
+  const v=el('canvas',{width:n,height:n}),c=v.getContext('2d');c.scale(n/256,n/256);c.imageSmoothingQuality='high';
+  if(typeof k!=='string'){const w=k.naturalWidth||256,h=k.naturalHeight||256,z=256/Math.max(w,h);c.drawImage(k,(256-w*z)/2,(256-h*z)/2,w*z,h*z);return v}
+  const [r,g,b]=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)),light=r*.299+g*.587+b*.114>150,m=light?'#0b0c0d':'#fff',plain=Math.max(r,g,b)-Math.min(r,g,b)<24;
+  c.fillStyle=color;c.beginPath();c.roundRect(8,8,240,240,48);c.fill();ICONS[k][2](c,m,plain&&!light?'#d5dbe0':light?'#0b0c0db0':'#ffffffb8',plain?'#e8251a':m);return v;
+}
+function iconPick(){
+  let k=set.icon,color=set.iconc,pic=null,dirty=false;const box=el('div',{className:'row icp'}),kinds=el('div',{className:'row'}),er=el('p',{className:'small'}),file=el('input',{type:'file',accept:'image/*',hidden:true});er.setAttribute('role','alert');
+  const img=(n,s)=>{const i=el('img',{alt:'',src:k==='own'?pic?drawIcon(pic,'',256).toDataURL():FAV.href:drawIcon(k,color,n*2).toDataURL()});i.style.width=i.style.height=n+'px';return i};
+  const ok=B(L('Uygula','Apply'),async()=>{
+    ok.disabled=true;er.textContent=L('Uygulanıyor…','Applying…');let n=0;
+    try{await api('icon',k==='lines'&&color===ICON0?{reset:true}:{pngs:Object.fromEntries(ICONSIZES.map(n=>[n,drawIcon(k==='own'?pic:k,color,n).toDataURL('image/png').split(',')[1]]))},m=>{n=m.n})}catch(e){er.textContent=say(e);ok.disabled=false;return}
+    set.icon=k;set.iconc=color;save();$('dlg').close();toast(n?L('Simge değişti. Masaüstünde görünmesi birkaç saniye sürebilir.','The icon is changed. It can take a few seconds to show on the desktop.'):L('Pencerenin simgesi değişti ama masaüstünde uygulamanın kısayolu bulunamadı.','The icon of the window is changed, but no shortcut of the app was found on the desktop.'),7000);
+  },{className:'main'});
+  const cus=el('input',{type:'color',value:color,oninput(){choose(k,cus.value)}}),sw=[[ICON0,'Siyah','Black'],['#ffffff','Beyaz','White'],...COLORS].map(([v,t,e])=>{const b=B('',()=>{cus.value=v;choose(k,v)},{className:'sw'});b.dataset.v=v;b.dataset.tip=L(t,e);b.setAttribute('aria-label',L(t,e));b.style.background=v;return b});cus.id='cus';cus.setAttribute('aria-label',L('Başka renk seç','Pick another colour'));
+  const own=B(L('Kendi resmini seç…','Choose your own picture…'),()=>file.click());
+  const paint=()=>{
+    box.replaceChildren(img(96),img(48),img(24));for(const b of kinds.children){press(b,b.dataset.k===k);b.replaceChildren(drawIcon(b.dataset.k,color,96))}for(const b of sw)press(b,k!=='own'&&b.dataset.v===color);press(own,k==='own');ok.disabled=!dirty;
+  };
+  // A colour belongs to the drawings, not to a picture.
+  const choose=(a,c)=>{k=a==='own'&&c!==undefined?'lines':a;if(c)color=c;dirty=k!==set.icon||k==='own'||color!==set.iconc;er.textContent='';paint()};
+  for(const [n,[t,e]] of Object.entries(ICONS)){const b=B('',()=>choose(n),{className:'ick'});b.dataset.k=n;b.dataset.tip=L(t,e);b.setAttribute('aria-label',L(t,e));kinds.append(b)}
+  file.onchange=async()=>{const f=file.files[0];file.value='';if(!f)return;try{const i=new Image;i.src=await new Promise((y,n)=>{const r=new FileReader;r.onload=()=>y(r.result);r.onerror=n;r.readAsDataURL(f)});await i.decode();pic=i;choose('own')}catch{er.textContent=L('Bu dosya resim olarak açılamadı.','This file could not be opened as a picture.')}};
+  dialog(L('Uygulamanın simgesi','Icon of the app'),[box,set1(L('Çizim','Drawing'),kinds),set1(L('Renk','Colour'),el('div',{className:'row'},...sw,cus)),el('div',{className:'set'},el('div',{className:'row'},own),el('div',{className:'small',textContent:L('Resim yalnız bu bilgisayarda kalır. Kare ve arka planı saydam bir resim en iyi görünür.','The picture stays on this computer. A square one with a transparent background looks best.')})),file,er],
+    [B(L('Varsayılan','Default'),()=>{cus.value=ICON0;choose('lines',ICON0)}),ok]);paint();
 }
 
 // ---- update ----
@@ -911,7 +951,7 @@ const TOUR=()=>[
   [['newc','newf'],L('Yeni sohbet ve klasör','New chat and folder'),L('İstediğin proje klasöründe yeni sohbet başlat. Oturumları bir klasörde toplarsan sohbetler birbirinden iş isteyebilir ve birbirine not bırakabilir.','Start a new chat in any project folder. Put sessions into one folder, and those chats can ask each other for work and leave each other notes.')],
   [['work'],L('Yan yana pencereler','Windows side by side'),L('Listeden bir oturumu tutup buraya, bir pencerenin kenarına sürükle: yan yana açılırlar. Pencereleri başlığından taşı, aradaki çizgiden boyutlandır.','Drag a session from the list to the edge of a window here to open them side by side. Move windows by their titles and resize them with the line between them.')],
   [['pl'],L('Hatırlatıcılar ve görevler','Reminders and tasks'),L('Bir saatte hatırlatma kur ya da Claude\'a zamanı gelince yapacağı bir iş ver. Uygulama kapalıyken de çalışır.','Set a reminder, or give Claude something to do at a set time. It works while the app is closed too.')],
-  [['cfg'],L('Ayarlar','Settings'),L('Tema, yazı, model, izinler, bildirimler ve güncelleme burada. Bu tanıtımı da buradaki Yardım bölümünden yeniden açabilirsin.','Theme, text, model, permissions, notifications and updates are here. You can also open this tour again from the Help section.')],
+  [['cfg'],L('Ayarlar','Settings'),L('Tema, yazı, simge, model, izinler, bildirimler ve güncelleme burada. Bu tanıtımı da buradaki Yardım bölümünden yeniden açabilirsin.','Theme, text, icon, model, permissions, notifications and updates are here. You can also open this tour again from the Help section.')],
   [['home'],L('Hazırsın','You are ready'),L('Buraya basınca ana sayfa açılır. Kısa notlar ve yalnız terminalde yapılabilenler orada yazar.','This opens the home page. It has short notes and what only the terminal can do.')]];
 function tour(){
   const d=$('tour'),A=TOUR(),was=closed;if(d.open)return;let i=0;if(closed){closed=false;sideBar()}hint();

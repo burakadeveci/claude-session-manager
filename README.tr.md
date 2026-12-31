@@ -21,7 +21,7 @@
 - **Klasörler:** Oturumları klasörlere sürükle. Dosyaların yeri değişmez.
 - **Sohbetleri konuştur:** Aynı klasördeki ya da eşleştirdiğin sohbetler birbirinden iş isteyebilir ve birbirine not bırakabilir. Ayrıntısı aşağıda.
 - **Temizle:** Oturumları yeniden adlandır, tek tek ya da topluca sil. Silinenler Geri Dönüşüm Kutusu'na gider; terminalde açık olan oturuma dokunulmaz.
-- **Ayarlar:** Açık veya koyu tema, istediğin renk, yazı boyutu ve tipi, açılış ekranı, klavye kısayolları, kısa tanıtım, Türkçe veya İngilizce, ses ve bildirimler, güncelleme.
+- **Ayarlar:** Açık veya koyu tema, istediğin renk, uygulamanın simgesi (istediğin renkte altı çizim ya da kendi resmin), yazı boyutu ve tipi, açılış ekranı, klavye kısayolları, kısa tanıtım, Türkçe veya İngilizce, ses ve bildirimler, güncelleme.
 
 ## Kurulum
 

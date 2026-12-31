@@ -21,7 +21,7 @@ A small desktop app for Windows, macOS and Linux that lists your [Claude Code](h
 - **Folders:** drag sessions into folders. Files are not moved.
 - **Let chats talk to each other:** chats in one folder, or any two that you link, can ask each other for work and leave each other notes. See below.
 - **Clean up:** rename sessions, or delete one or many. Deleted sessions go to the Recycle Bin or trash, and a session that is open in a terminal is never touched.
-- **Settings:** light or dark theme, any colour, text size and font, what opens first, keyboard shortcuts, a short tour of the app, English or Turkish, sound and notifications, updates.
+- **Settings:** light or dark theme, any colour, the app's icon (six drawings in any colour, or your own picture), text size and font, what opens first, keyboard shortcuts, a short tour of the app, English or Turkish, sound and notifications, updates.
 
 ## Install
 

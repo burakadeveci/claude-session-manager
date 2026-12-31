@@ -46,22 +46,25 @@ command -v claude >/dev/null 2>&1 || [ -x "$HOME/.local/bin/claude" ] || say 'No
 for d in src public assets; do rm -rf "${app:?}/$d"; cp -R "$here/$d" "$app/$d"; done
 cp "$here/package.json" "$here/LICENSE" "$app/"
 if [ -n "$tr" ]; then title='Oturum Yöneticisi'; else title='Session Manager'; fi
+# The icon that was chosen in the app's settings.
+if [ "$os" = darwin ]; then data="$HOME/Library/Application Support/OturumYoneticisi"; else data="${XDG_CONFIG_HOME:-$HOME/.config}/oturum-yoneticisi"; fi
+pic="$app/public/icon.png"; for f in "${OY_DATA:-$data}"/icon-*.png; do if [ -f "$f" ]; then pic=$f; fi; done
 q() { printf "'%s'" "$(printf %s "$1" | sed "s/'/'\\\\''/g")"; }
 
 if [ "$os" = darwin ]; then
   b="$HOME/Applications/$title.app"; mkdir -p "$b/Contents/MacOS" "$b/Contents/Resources"
   printf '#!/bin/sh\nexec %s %s\n' "$(q "$node")" "$(q "$app/src/server.mjs")" > "$b/Contents/MacOS/run"; chmod 755 "$b/Contents/MacOS/run"
-  sips -s format icns "$app/public/icon.png" --out "$b/Contents/Resources/icon.icns" >/dev/null 2>&1 || true
+  sips -s format icns "$pic" --out "$b/Contents/Resources/icon.icns" >/dev/null 2>&1 || true
   cat > "$b/Contents/Info.plist" <<P
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict><key>CFBundleName</key><string>$title</string><key>CFBundleIdentifier</key><string>local.oturum-yoneticisi</string><key>CFBundleExecutable</key><string>run</string><key>CFBundleIconFile</key><string>icon</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleShortVersionString</key><string>1.4.3</string><key>LSUIElement</key><true/></dict></plist>
+<plist version="1.0"><dict><key>CFBundleName</key><string>$title</string><key>CFBundleIdentifier</key><string>local.oturum-yoneticisi</string><key>CFBundleExecutable</key><string>run</string><key>CFBundleIconFile</key><string>icon</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleShortVersionString</key><string>1.5.0</string><key>LSUIElement</key><true/></dict></plist>
 P
   if [ -d "$HOME/Desktop" ] && [ ! -e "$HOME/Desktop/$title" ]; then ln -s "$b" "$HOME/Desktop/$title" 2>/dev/null || true; fi
 else
   d="${XDG_DATA_HOME:-$HOME/.local/share}/applications"; mkdir -p "$d"; f="$d/oturum-yoneticisi.desktop"
   e() { printf %s "$1" | sed 's/[\\"`$]/\\&/g; s/%/%%/g'; }
-  printf '[Desktop Entry]\nType=Application\nName=%s\nComment=Session Manager for Claude Code\nExec="%s" "%s"\nIcon=%s\nTerminal=false\nCategories=Development;\n' "$title" "$(e "$node")" "$(e "$app/src/server.mjs")" "$app/public/icon.png" > "$f"; chmod 755 "$f"
+  printf '[Desktop Entry]\nType=Application\nName=%s\nComment=Session Manager for Claude Code\nExec="%s" "%s"\nIcon=%s\nTerminal=false\nCategories=Development;\n' "$title" "$(e "$node")" "$(e "$app/src/server.mjs")" "$pic" > "$f"; chmod 755 "$f"
   desk=$(xdg-user-dir DESKTOP 2>/dev/null || echo "$HOME/Desktop")
   if [ -d "$desk" ] && [ "$desk" != "$HOME" ]; then cp "$f" "$desk/"; gio set "$desk/oturum-yoneticisi.desktop" metadata::trusted true 2>/dev/null || true; fi
 fi

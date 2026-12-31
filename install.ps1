@@ -60,7 +60,10 @@ try {
   $s.TargetPath = "$env:SystemRoot\System32\conhost.exe"
   $s.Arguments = "--headless `"$node`" `"$app\src\server.mjs`""
   $s.WorkingDirectory = $app
-  $s.IconLocation = "$app\assets\icon.ico"
+  # The icon that was chosen in the app's settings.
+  $data = if ($env:OY_DATA) { $env:OY_DATA } else { "$env:LOCALAPPDATA\OturumYoneticisi" }
+  $own = if (Test-Path -LiteralPath $data) { Get-ChildItem -LiteralPath $data -Filter 'icon-*.ico' | Sort-Object LastWriteTime | Select-Object -Last 1 }
+  $s.IconLocation = if ($own) { $own.FullName } else { "$app\assets\icon.ico" }
   $s.Description = 'Session Manager for Claude Code'
   $s.Save()
   Move-Item -LiteralPath $tmp -Destination $link -Force
