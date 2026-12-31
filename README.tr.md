@@ -1,12 +1,12 @@
 # Claude Code için Oturum Yöneticisi
 
-*[English](README.md)*
+[English](README.md) · **Türkçe**
 
 [Claude Code](https://claude.com/claude-code) oturumlarını listeleyen küçük bir masaüstü uygulaması (Windows, macOS, Linux). Oturumlarını bulur, okur, sürdürür, yeniden adlandırır, temizler, klasörlere ayırır ve birlikte çalıştırırsın.
 
 > **Kurulu ve giriş yapılmış [Claude Code](https://code.claude.com/docs/en/setup) gerekir.** Uygulama onun oturumlarını okur ve sohbeti onun üzerinden yapar. Claude masaüstü uygulaması gerekmez.
 
-![Yan yana iki uydurma sohbet, biri izin bekliyor](docs/screenshot.png)
+![Yan yana iki uydurma sohbet, biri izin bekliyor](docs/tr/main.webp)
 
 - **Bul:** Başlıklarda ve bütün konuşmaların içinde ara; tarihe, boyuta ya da uzunluğa göre sırala; açık, boş ve eski oturumları süz.
 - **Oku:** Konuşmanın tamamı, tabloları ve kodlarıyla. Çalıştırılan her komut, değişen satırlar (yeşil ve kırmızı), alt ajanlar ve kaydedilen düşünmeler birer satırdır; tıklayınca açılır.
@@ -22,6 +22,28 @@
 - **Sohbetleri konuştur:** Aynı klasördeki ya da eşleştirdiğin sohbetler birbirinden iş isteyebilir ve birbirine not bırakabilir. Ayrıntısı aşağıda.
 - **Temizle:** Oturumları yeniden adlandır, tek tek ya da topluca sil. Silinenler Geri Dönüşüm Kutusu'na gider; terminalde açık olan oturuma dokunulmaz.
 - **Ayarlar:** Açık veya koyu tema, istediğin renk, uygulamanın simgesi (istediğin renkte altı çizim ya da kendi resmin), yazı boyutu ve tipi, açılış ekranı, klavye kısayolları, kısa tanıtım, Türkçe veya İngilizce, ses ve bildirimler, güncelleme.
+
+## Görseller
+
+**Aynı anda dört sohbet, koyu temada**
+
+![Aynı anda dört sohbet, koyu temada](docs/tr/four.webp)
+
+**Claude'un yaptıkları, adım adım, değişen satırlarla**
+
+![Claude'un yaptıkları, adım adım, değişen satırlarla](docs/tr/steps.webp)
+
+**Birlikte çalışan sohbetlerin klasörü: rolleri ve yazışmaları**
+
+![Birlikte çalışan sohbetlerin klasörü: rolleri ve yazışmaları](docs/tr/folder.webp)
+
+| Sohbete sağ tıklayınca | Hatırlatıcılar ve görevler |
+|---|---|
+| ![Sohbete sağ tıklayınca](docs/tr/menu.webp) | ![Hatırlatıcılar ve görevler](docs/tr/tasks.webp) |
+
+| Ayarlar | Uygulamanın simgesi |
+|---|---|
+| ![Ayarlar](docs/tr/settings.webp) | ![Uygulamanın simgesi](docs/tr/icon.webp) |
 
 ## Kurulum
 

@@ -1,12 +1,12 @@
 # Session Manager for Claude Code
 
-*[Türkçe](README.tr.md)*
+**English** · [Türkçe özet](#türkçe) · [Türkçe sayfanın tamamı](README.tr.md)
 
 A small desktop app for Windows, macOS and Linux that lists your [Claude Code](https://claude.com/claude-code) sessions, so you can find, read, continue, rename and clean them up, sort them into folders, and let them work together.
 
 > **You need [Claude Code](https://code.claude.com/docs/en/setup), installed and signed in.** The app reads its sessions and chats through it. The Claude desktop app is not needed.
 
-![Two chats side by side, one of them waiting for permission; all made up](docs/screenshot.png)
+![Two chats side by side, one of them waiting for permission; all made up](docs/en/main.webp)
 
 - **Find:** search the titles and the full text of every conversation, sort by date, size or length, and filter open, empty and old sessions.
 - **Read:** the whole conversation, with tables and code. Every command, changed line (green and red), sub-agent and saved thought is one line that opens when you click it.
@@ -22,6 +22,28 @@ A small desktop app for Windows, macOS and Linux that lists your [Claude Code](h
 - **Let chats talk to each other:** chats in one folder, or any two that you link, can ask each other for work and leave each other notes. See below.
 - **Clean up:** rename sessions, or delete one or many. Deleted sessions go to the Recycle Bin or trash, and a session that is open in a terminal is never touched.
 - **Settings:** light or dark theme, any colour, the app's icon (six drawings in any colour, or your own picture), text size and font, what opens first, keyboard shortcuts, a short tour of the app, English or Turkish, sound and notifications, updates.
+
+## Pictures
+
+**Four chats at once, in the dark theme**
+
+![Four chats at once, in the dark theme](docs/en/four.webp)
+
+**What Claude did, step by step, with the changed lines**
+
+![What Claude did, step by step, with the changed lines](docs/en/steps.webp)
+
+**A folder of chats that work together: their roles and their messages**
+
+![A folder of chats that work together: their roles and their messages](docs/en/folder.webp)
+
+| Right-click a chat | Reminders and tasks |
+|---|---|
+| ![Right-click a chat](docs/en/menu.webp) | ![Reminders and tasks](docs/en/tasks.webp) |
+
+| Settings | The app's icon |
+|---|---|
+| ![Settings](docs/en/settings.webp) | ![The app's icon](docs/en/icon.webp) |
 
 ## Install
 
@@ -81,6 +103,22 @@ npm test     # end-to-end tests in a headless Edge or Chrome, about two minutes 
 The tests use made-up sessions and a stand-in for Claude Code, so they need no account and never touch your sessions. GitHub runs them on Windows, macOS and Linux. There are no npm dependencies; `public/lib` holds copies of [marked](https://github.com/markedjs/marked) 12.0.2 (MIT) and [DOMPurify](https://github.com/cure53/DOMPurify) 3.5.0 (Apache-2.0 or MPL-2.0).
 
 `CLAUDE_CONFIG_DIR` is respected.
+
+## Türkçe
+
+**Claude Code için Oturum Yöneticisi**, [Claude Code](https://claude.com/claude-code) oturumlarını listeleyen küçük bir masaüstü uygulamasıdır (Windows, macOS, Linux). Arayüzü Türkçe ve İngilizcedir.
+
+![Yan yana iki uydurma sohbet, biri izin bekliyor](docs/tr/main.webp)
+
+- Oturumlarını başlığında ve içinde arayarak bulur, okur, sürdürür, yeniden adlandırır, silersin. Silinenler Geri Dönüşüm Kutusu'na gider.
+- Birkaç sohbeti yan yana açarsın. İzin bekleyen sohbet ses ve bildirimle en üste çıkar.
+- Oturumları klasörlere ayırırsın. Aynı klasördeki sohbetler birbirinden iş isteyebilir.
+- Hatırlatıcı kurar, Claude'a zamanlanmış görev verirsin.
+- Temayı, rengi, yazıyı ve uygulamanın simgesini değiştirirsin.
+
+**Kurulum:** Kurulu ve giriş yapılmış [Claude Code](https://code.claude.com/docs/en/setup) ile Edge, Chrome, Brave ya da Chromium gerekir. **Code → Download ZIP** ile indir ve zip'ten çıkar. Windows'ta `install.cmd` dosyasına çift tıkla; macOS ve Linux'ta klasörde `sh install.sh` çalıştır. Node.js yoksa kurulum onu da getirir.
+
+**[Bütün özellikler, görseller ve ayrıntılar: Türkçe sayfa →](README.tr.md)**
 
 ## License
 
