@@ -333,8 +333,9 @@ function activate(id){
   if(!P.has(id))return;const u=id.startsWith('c:')&&unread.delete(id.slice(2));if(act!==id||u){act=id;if(u){draw();headOf(P.get(id))}}marks();
 }
 function marks(){for(const [k,p] of P)p.el.classList.toggle('act',k===act);const v=placed();for(const e of $('list').querySelectorAll('[data-p]')){e.classList.toggle('on',e.dataset.p===act);e.classList.toggle('shown',v.includes(e.dataset.p))}}
-let kt;const view=()=>{
-  const win={w:outerWidth,h:outerHeight,max:outerWidth>=screen.availWidth&&outerHeight>=screen.availHeight},no=id=>!byId(id.slice(2))?.draft;
+let kt,size=BOOT.view?.win;const view=()=>{
+  // While a page is closing, the browser may report no size, or that of the small window.
+  if(outerWidth>=560&&outerHeight>=400)size={w:outerWidth,h:outerHeight,max:outerWidth>=screen.availWidth&&outerHeight>=screen.availHeight};const win=size,no=id=>!byId(id.slice(2))?.draft;
   return{root:norm(structuredClone(root),no),mini:mini.filter(no),act,side,closed,shut:[...shut],win};
 },store=()=>{if(kt)clearTimeout(kt);kt=0;if(!$('app').hidden)fetch('/view',{method:'POST',headers:{'x-token':TOKEN},body:JSON.stringify(view()),keepalive:true}).catch(()=>{})},keep=()=>{clearTimeout(kt);kt=setTimeout(store,400)};
 // Closed right after a change: what was still waiting to be saved goes out now.

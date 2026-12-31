@@ -28,8 +28,13 @@ export const titles=()=>js(`return [...document.querySelectorAll('.it b')].map(b
 export const shot=async f=>{if(SHOTS)fs.writeFileSync(P.join(SHOTS,f+'.png'),Buffer.from((await cdp('Page.captureScreenshot')).data,'base64'))};
 export const go=async u=>{await cdp('Page.navigate',{url:u});return until('document.querySelector("#app")&&!document.querySelector("#app").hidden')};
 export const idle='!document.querySelector(".act .send").hidden&&!document.querySelector(".act .txt").disabled';
-export const send=async t=>{await type('.act .txt',t);await key('Enter')};
+export const send=async t=>{
+  await type('.act .txt',t);await key('Enter');
+  if(!await until('document.querySelector(".act .txt").value!=='+JSON.stringify(t),1500))console.log('  not sent:',t,await js('const a=document.activeElement,p=document.querySelector(".act");return JSON.stringify([a.tagName,a.className,p.dataset.id,p.querySelector(".txt").disabled,p.querySelector(".send").disabled,p.querySelector(".send").hidden,p.querySelector(".lock").innerText,document.querySelector("#dlg").open,document.hasFocus(),document.querySelector("#toast").innerText])'));
+};
 for(const d of['Page','Runtime','Log'])await cdp(d+'.enable');
+// Several browsers starting at once: Edge then sometimes ignores --window-size and opens a tiny window.
+if(await js('return innerWidth')<1000)await cdp('Emulation.setDeviceMetricsOverride',{width:1254,height:767,deviceScaleFactor:1,mobile:false});
 
 
 export async function main(f){

@@ -9,15 +9,19 @@
 ![Yan yana iki uydurma sohbet, biri izin bekliyor](docs/screenshot.png)
 
 - **Bul:** Başlıklarda ve bütün konuşmaların içinde ara; tarihe, boyuta ya da uzunluğa göre sırala; açık, boş ve eski oturumları süz.
-- **Oku:** Konuşmanın tamamı, tabloları ve kodlarıyla.
-- **Sürdür ya da başlat:** Mesaj yaz, cevap aynı pencerede aksın ve aynı oturuma kaydedilsin. İstediğin proje klasöründe yeni sohbet aç ya da tek tıkla terminalde devam et.
+- **Oku:** Konuşmanın tamamı, tabloları ve kodlarıyla. Çalıştırılan her komut, değişen satırlar (yeşil ve kırmızı), alt ajanlar ve kaydedilen düşünmeler birer satırdır; tıklayınca açılır.
+- **Sürdür ya da başlat:** Mesaj yaz, cevap aynı pencerede aksın ve aynı oturuma kaydedilsin. İstediğin proje klasöründe yeni sohbet aç ya da tek tıkla terminal sekmesinde devam et. Modeli ve düşünme düzeyini seç, sohbeti çatallayıp kopyasında ilerle.
+- **Bağlamı gör:** Her sohbetin bağlamının ne kadar dolduğunu bir çubuk gösterir. Eski kısmın kaç token olunca özetleneceğini sen seçersin.
 - **Yan yana:** Birkaç sohbeti aynı anda aç. İstediğin pencereyi sağa ya da aşağı böl, tek tıkla dörtlü düzene geç. Pencereleri başlığından tutup taşı, boyutlandır, küçült, tam boy yap. Düzenin bir sonraki açılışta aynı kalır.
 - **Seni bekleyeni gör:** İzin bekleyen sohbetler ses ve bildirimle en üste çıkar. Yazan, terminalde açık olan, sırada bekleyen ve okunmamış cevabı olan sohbetlerin her birinin kendi rengi vardır.
+- **Kendi düzenin:** Sohbete sağ tıklayıp renk ya da emoji ver, sabitle, ertele, taşı.
+- **Hatırlatıcılar ve görevler:** Seçtiğin saatte hatırlatılsın ya da Claude bir işi bir kez, her gün, hafta içi veya haftada bir yapsın.
+- **Pencereyi kapat, iş sürsün:** Çalışan sohbetler arka planda devam eder; bitince ya da sana ihtiyaç olunca küçük bir pencere haber verir.
 - **İzinler:** Claude'un sormadan neler yapabileceğini genel olarak, klasöre ya da sohbete göre seç.
 - **Klasörler:** Oturumları klasörlere sürükle. Dosyaların yeri değişmez.
 - **Sohbetleri konuştur:** Aynı klasördeki ya da eşleştirdiğin sohbetler birbirinden iş isteyebilir ve birbirine not bırakabilir. Ayrıntısı aşağıda.
 - **Temizle:** Oturumları yeniden adlandır, tek tek ya da topluca sil. Silinenler Geri Dönüşüm Kutusu'na gider; terminalde açık olan oturuma dokunulmaz.
-- **Ayarlar:** Açık veya koyu tema, istediğin renk, Türkçe veya İngilizce, ses ve bildirimler, güncelleme denetimi.
+- **Ayarlar:** Açık veya koyu tema, istediğin renk, yazı boyutu ve tipi, açılış ekranı, klavye kısayolları, Türkçe veya İngilizce, ses ve bildirimler, güncelleme denetimi.
 
 ## Kurulum
 
@@ -41,14 +45,14 @@ Bir projenin sohbetlerini aynı klasöre koy: örneğin bir yönetici, bir araş
 - **Not:** Bir sohbet neyi bitirdiğini ya da kararlaştırdığını kısaca yazar. Kimseyi çalıştırmaz; diğerleri sıradaki işlerinin başında okur. Her sohbetin iş bitince mi, yalnız sorulunca mı haber vereceğini ya da hiç vermeyeceğini sen seçersin.
 - **Söz sende:** Başka sohbetten gelen mesaj senin emrin sayılmaz, her sohbet kendi izniyle çalışır. Biri dosya düzenlemek için sorunca, o iş bitene kadar bütün sohbetlerin dosya düzenlemelerine birden izin verebilirsin. Bir işte 10 otomatik mesajdan sonra (değiştirebilirsin) uygulama durup sana sorar. **Hepsini durdur** her şeyi bitirir.
 - Aynı proje klasöründe çalışan sohbetler sırayla çalışır, birbirinin dosyasını ezmez. Araştırma gibi dosya değiştirmeyen işlerde aynı anda çalışmalarına izin verebilirsin.
-- Terminalde açık olan sohbet, mesajını orada kapatınca alır. Mesajlar yalnız uygulama açıkken iletilir.
+- Terminalde açık olan sohbet, mesajını orada kapatınca alır. Mesajlar yalnız uygulama ya da arka planı çalışırken iletilir.
 
 Bir sohbette ya da `CLAUDE.md` içinde verdiğin talimatlar bunların hepsinden önce gelir.
 
 ## Yalnız terminalde yapılabilenler
 
-- Menü açan komutlar: `/config`, `/model`, `/resume`, `/mcp`, `/permissions`, `/agents`, `/login` gibi.
-- Görsel yapıştırmak, `@` ile dosya seçmek, Esc Esc ile geri dönmek, klavye kısayolları.
+- Menü açan komutlar: `/config`, `/resume`, `/mcp`, `/permissions`, `/agents`, `/login` gibi.
+- Görsel yapıştırmak, `@` ile dosya seçmek, Esc Esc ile geri dönmek.
 - Terminalde açık olan bir oturuma yazmak. Önce orada kapatman gerekir.
 - Claude'un arka planda bıraktığı işleri beklemek. Buradaki her mesaj cevabıyla birlikte biter.
 
@@ -58,12 +62,14 @@ Bir sohbette ya da `CLAUDE.md` içinde verdiğin talimatlar bunların hepsinden 
 - **"Bu iş bitene kadar dosya düzenlemelerini sorma"** projenin içindeki sıradan dosyaları kapsar. Komutlar, `.git` ya da `.env` gibi gizli dosyalar ve projenin dışındaki her şey yine sorulur.
 - **Kullanım:** Mesajlar kendi Claude Code'un üzerinden gider ve planından harcar. Uzun oturumlarda mesaj başına daha çok harcanır.
 - **Silme:** Konuşma dosyası, klasörü, dosya geçmişi ve yüklenen dosyalar taşınır. Yazdığın istemler `~/.claude/history.jsonl` içinde kalır; oturumun claude.ai'daki kopyası etkilenmez.
+- **Hatırlatıcılar ve görevler** uygulama kapalıyken de çalışır: Sisteminin zamanlayıcısındaki tek bir kayıt sıradaki saati tutar ve uygulamanın arka planını başlatır. Bilgisayar kapalıysa açılınca hatırlatılır; birkaç dakikadan çok geciken görev önce sana sorar. Görev de her mesaj gibi planından harcar ve onun için seçtiğin izinle çalışır.
+- **Düşünmeler:** Claude Code çoğunu metinsiz kaydeder. Onlarda yalnız "Düşündü" yazar.
 - **Otomatik mesajlar** da planından harcar. Sınırını klasör sayfasından ayarlarsın.
 - Uygulama, Claude Code'un biçimini belgelemediği dosyaları okur. Bir Claude Code güncellemesi bir şeyi bozabilir; öyle olursa issue aç.
 
 ## Gizlilik ve güvenlik
 
-İnternette bir sunucusu, istatistik toplaması ya da hesabı yoktur. Küçük bir Node.js süreci yalnız `127.0.0.1` adresini dinler, her açılışta yeni bir rastgele anahtar üretir, anahtarsız ya da başka sitelerden gelen istekleri reddeder ve pencereyi kapatınca birkaç saniye içinde kapanır. Yalnız belirli işleri yapabilir: listelemek, okumak, yeniden adlandırmak, kutuya taşımak, sohbet, bağlı sohbetler arasında mesaj iletmek, terminali ve klasörü açmak. Claude'a gönderdiğin mesajlar dışında, burada okuduğun hiçbir şey bilgisayarından çıkmaz.
+İnternette bir sunucusu, istatistik toplaması ya da hesabı yoktur. Küçük bir Node.js süreci yalnız `127.0.0.1` adresini dinler, her açılışta yeni bir rastgele anahtar üretir, anahtarsız ya da başka sitelerden gelen istekleri reddeder ve pencereyi kapatınca birkaç saniye içinde, çalışan sohbet varsa o bitince kapanır. Yalnız belirli işleri yapabilir: listelemek, okumak, yeniden adlandırmak, kutuya taşımak, sohbet, bağlı sohbetler arasında mesaj iletmek, zamanlayıcısını kurmak; terminali, klasörü, claude.ai'daki bir artifact'ı ya da bize yazılacak bir e-postayı açmak. Claude'a gönderdiğin mesajlar dışında, burada okuduğun hiçbir şey bilgisayarından çıkmaz.
 
 ## Geliştirme
 
