@@ -21,7 +21,7 @@
 - **Klasörler:** Oturumları klasörlere sürükle. Dosyaların yeri değişmez.
 - **Sohbetleri konuştur:** Aynı klasördeki ya da eşleştirdiğin sohbetler birbirinden iş isteyebilir ve birbirine not bırakabilir. Ayrıntısı aşağıda.
 - **Temizle:** Oturumları yeniden adlandır, tek tek ya da topluca sil. Silinenler Geri Dönüşüm Kutusu'na gider; terminalde açık olan oturuma dokunulmaz.
-- **Ayarlar:** Açık veya koyu tema, istediğin renk, yazı boyutu ve tipi, açılış ekranı, klavye kısayolları, Türkçe veya İngilizce, ses ve bildirimler, güncelleme.
+- **Ayarlar:** Açık veya koyu tema, istediğin renk, yazı boyutu ve tipi, açılış ekranı, klavye kısayolları, kısa tanıtım, Türkçe veya İngilizce, ses ve bildirimler, güncelleme.
 
 ## Kurulum
 
@@ -31,7 +31,7 @@ Claude Code (yukarıya bak) ve pencere için Microsoft Edge, Chrome, Brave ya da
 2. Kurulumu çalıştır:
    - **Windows 10 veya 11:** `install.cmd` dosyasına çift tıkla. Windows bilinmeyen yayımcı uyarısı verirse sebebi betiğin imzasız olmasıdır; istersen önce `install.ps1` dosyasını oku.
    - **macOS veya Linux:** Klasörde bir terminal açıp `sh install.sh` çalıştır.
-3. **Oturum Yöneticisi**'ni masaüstünden ya da uygulamalarından aç.
+3. **Oturum Yöneticisi**'ni masaüstünden ya da uygulamalarından aç. Kısa bir tanıtım neyin nerede olduğunu gösterir; atlayabilir, kapatabilir ya da Ayarlar'dan yeniden açabilirsin.
 
 İndirdiğin klasörü sonra silebilirsin. Yeni sürüm çıkınca uygulama haber verir: **Şimdi güncelle** düğmesine bas; çalışan sohbet kalmayınca indirir, kurar ve yeniden açılır. Sen basmadan hiçbir şey kurulmaz, bir aksilik olursa eski sürüm kalır. (1.4.1 ve öncesinden geçerken bir kez daha indirip kurulumu çalıştır.) Kaldırmak için `uninstall.cmd` ya da `sh uninstall.sh` çalıştır; oturumların kalır.
 

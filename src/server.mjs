@@ -21,7 +21,7 @@ const free=b=>{const f=file(b);if(chat.busy(b.id))fail('BUSY');if(liveIds(chat.p
 const dir=d=>typeof d==='string'&&P.isAbsolute(d)&&fs.existsSync(d)&&fs.statSync(d).isDirectory()?d:null;
 
 const settings=()=>{let s={};try{s=JSON.parse(fs.readFileSync(SET,'utf8'))}catch{}return clean(s)};
-const clean=s=>({theme:['light','dark'].includes(s.theme)?s.theme:'system',color:/^#[0-9a-f]{6}$/i.test(s.color)?s.color:'#5f7688',lang:['tr','en'].includes(s.lang)?s.lang:'auto',start:chat.MODES.includes(s.start)?s.start:'auto',sound:s.sound!==false,notify:s.notify!==false,doneSound:s.doneSound!==false,doneNotify:s.doneNotify!==false,leave:s.leave!==false,upd:s.upd!==false,skip:up.VER.test(s.skip)?s.skip:'',
+const clean=s=>({theme:['light','dark'].includes(s.theme)?s.theme:'system',color:/^#[0-9a-f]{6}$/i.test(s.color)?s.color:'#5f7688',lang:['tr','en'].includes(s.lang)?s.lang:'auto',start:chat.MODES.includes(s.start)?s.start:'auto',sound:s.sound!==false,notify:s.notify!==false,doneSound:s.doneSound!==false,doneNotify:s.doneNotify!==false,leave:s.leave!==false,upd:s.upd!==false,tour:s.tour!==false,skip:up.VER.test(s.skip)?s.skip:'',
   open:['last','home','empty','new'].includes(s.open)?s.open:'last',compact:s.compact===0||chat.COMPACT.includes(s.compact)?s.compact:4e5,model:chat.MODELS.includes(s.model)?s.model:null,effort:chat.EFFORTS.includes(s.effort)?s.effort:null,
   size:Number.isInteger(s.size)&&s.size>=12&&s.size<=24?s.size:16,font:/^[\w .-]{1,40}$/.test(s.font||'')?s.font:''});
 const json=(f,d)=>{try{return JSON.parse(fs.readFileSync(f,'utf8'))}catch{return d}};

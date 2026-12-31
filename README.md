@@ -21,7 +21,7 @@ A small desktop app for Windows, macOS and Linux that lists your [Claude Code](h
 - **Folders:** drag sessions into folders. Files are not moved.
 - **Let chats talk to each other:** chats in one folder, or any two that you link, can ask each other for work and leave each other notes. See below.
 - **Clean up:** rename sessions, or delete one or many. Deleted sessions go to the Recycle Bin or trash, and a session that is open in a terminal is never touched.
-- **Settings:** light or dark theme, any colour, text size and font, what opens first, keyboard shortcuts, English or Turkish, sound and notifications, updates.
+- **Settings:** light or dark theme, any colour, text size and font, what opens first, keyboard shortcuts, a short tour of the app, English or Turkish, sound and notifications, updates.
 
 ## Install
 
@@ -31,7 +31,7 @@ You need Claude Code (see above) and Microsoft Edge, Chrome, Brave or Chromium f
 2. Run the installer:
    - **Windows 10 or 11:** double-click `install.cmd`. If Windows warns about an unknown publisher, that is because the script is not signed; you can read `install.ps1` first.
    - **macOS or Linux:** open a terminal in the folder and run `sh install.sh`.
-3. Open **Session Manager** from your desktop or your apps.
+3. Open **Session Manager** from your desktop or your apps. A short tour shows what is where; you can skip it, turn it off, or open it again from the settings.
 
 You can delete the download afterwards. When a new version is out, the app shows a note: press **Update now** and it downloads, installs and starts again, once no chat is working. Nothing is installed without your click, and if anything goes wrong the old version stays. (From 1.4.1 or older: download again and run the installer once more.) To remove the app, run `uninstall.cmd` or `sh uninstall.sh`; your sessions stay.
 

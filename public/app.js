@@ -678,7 +678,7 @@ const cur=f=>()=>{if(act&&P.has(act))f(act)},ARROW={ArrowLeft:'left',ArrowRight:
 const focusPane=id=>{if(!id)return;if(big)big=id;activate(id);layout();const p=P.get(id);(p.sid&&!p.txt.disabled&&!p.box.hidden?p.txt:p.msgs).focus({preventScroll:true})};
 const KEYS={KeyN:()=>newChat(),KeyS:cur(id=>split(id,'right')),'+KeyS':cur(id=>split(id,'bottom')),KeyG:()=>grid(),Digit0:()=>reset(),Enter:cur(id=>maximise(id)),KeyM:cur(id=>minimise(id)),KeyW:cur(id=>closePane(id)),KeyL:()=>{closed=!closed;sideBar()},KeyH:()=>planList(),KeyK:()=>keysHelp(),KeyO:cur(id=>{const s=id.startsWith('c:')&&sess(P.get(id));if(s)chatMenu(s,P.get(id).h.querySelector('.ic')||P.get(id).h)})};
 document.addEventListener('keydown',e=>{
-  if($('app').hidden||$('dlg').open||e.ctrlKey||e.metaKey||!e.altKey||e.isComposing)return;let f=KEYS[(e.shiftKey?'+':'')+e.code];
+  if($('app').hidden||$('dlg').open||$('tour').open||e.ctrlKey||e.metaKey||!e.altKey||e.isComposing)return;let f=KEYS[(e.shiftKey?'+':'')+e.code];
   const z=ARROW[e.code],n=/^Digit([1-9])$/.exec(e.code);if(z)f=e.shiftKey?cur(id=>{if(big)big=null;move(id,z);focusPane(id)}):cur(id=>focusPane(neighbour(id,z)));else if(n&&!e.shiftKey)f=()=>{const R=root?[...rects(root,...area()).out]:[];focusPane(R[n[1]-1]?.[0])};
   if(f){e.preventDefault();e.stopPropagation();f()}
 },true);
@@ -847,7 +847,7 @@ function prefs(){
     set1(L('Bağlam kaç token olunca özetlensin?','At how many tokens should the context be summed up?'),comp,el('div',{className:'small',textContent:L('Sınıra gelince Claude Code eski konuşmayı kendiliğinden özetler (autocompact). Yüksek sınırda daha çok şey hatırlar ama her mesaj kotandan daha çok harcar. 200 binden büyük sınırlar yalnız bağlamı o kadar büyük modellerde işe yarar. Terminaldeki oturumları etkilemez.','At the limit Claude Code sums up the older conversation by itself (autocompact). With a high limit it remembers more, but every message uses more of your plan. Limits above 200k only matter for models with a context that large. It does not affect sessions in a terminal.')})),
     h3(L('Haber verme','Notices')),set1(L('Claude izin isteyince','When Claude needs your permission'),...two('sound','notify')),set1(L('İş bitince','When the work is done'),...two('doneSound','doneNotify')),
     set1(L('Pencereyi kapatınca','When you close the window'),tick(L('Çalışan sohbet varsa sor','Ask if chats are still working'),set.leave,v=>{set.leave=v;save()},L('Sohbetler arka planda sürer. Küçük bir pencere devam mı etsin, dursun mu diye sorar.','The chats go on in the background. A small window asks whether to keep them working or stop them.'))),
-    h3(L('Yardım','Help')),el('div',{className:'row'},B(L('Klavye kısayolları','Keyboard shortcuts'),keysHelp)),
+    h3(L('Yardım','Help')),el('div',{className:'row'},B(L('Klavye kısayolları','Keyboard shortcuts'),keysHelp),B(L('Tanıtımı aç','Open the tour'),()=>{$('dlg').close();tour()})),
     set1(L('Bize ulaşın','Contact us'),el('div',{className:'small',textContent:L('Soru, hata ya da öneri için: ','For questions, problems or ideas: ')+BOOT.mail}),el('div',{className:'row'},B(L('E-posta yaz','Write an e-mail'),()=>api('mail').catch(e=>toast(say(e)))),B(L('Adresi kopyala','Copy the address'),()=>copy(BOOT.mail,L('Adres kopyalandı.','Address copied.'))))),
     about()],[],L('Kapat','Close'));
   $('dlg').dataset.k='prefs';if(f&&$(f))$(f).focus();$('dlg').scrollTop=y;
@@ -889,7 +889,7 @@ function back(){
 function about(){
   const out=el('div',{className:'small up'});out.setAttribute('role','status');
   const b=B(L('Güncellemeyi denetle','Check for updates'),async()=>{b.disabled=true;out.textContent=L('Bakılıyor…','Checking…');
-    try{await api('update',{},m=>{U={...m,st:U.st};if(m.newer)upDraw();else out.replaceChildren(L('En güncel sürümü kullanıyorsun. ','You have the latest version. '),git())})}catch(e){out.textContent=say(e)}b.disabled=false},{id:'upd'});if(U.newer||U.st)out.replaceChildren(...upRow());
+    try{await api('update',{},m=>{U={...m,st:U.st};if(m.newer)upDraw();else out.replaceChildren(L('En güncel sürümü kullanıyorsun.','You have the latest version.'))})}catch(e){out.textContent=say(e)}b.disabled=false},{id:'upd'});if(U.newer||U.st)out.replaceChildren(...upRow());
   return el('div',{className:'set about'},el('b',{textContent:L('Hakkında','About')}),el('div',{className:'small',textContent:`${L('Oturum Yöneticisi','Session Manager')} ${BOOT.version} · ${L('MIT lisansı, açık kaynak','MIT licence, open source')} · ${L('Anthropic\'in resmi ürünü değildir','Not an official Anthropic product')}`}),
     el('div',{className:'row'},b),out,tick(L('Yeni sürüm çıkınca haber ver','Tell me when a new version is out'),set.upd,v=>{set.upd=v;if(v)set.skip='';save();upDraw();if(v)upLook()},L('Uygulama açılınca GitHub\'dan yalnız sürüm numarasına bakar. Sen basmadan hiçbir şey kurulmaz.','When the app opens, it only looks up the version number on GitHub. Nothing is installed until you press the button.')),
     el('details',{},el('summary',{textContent:L('Nasıl çalışır?','How does it work?')}),el('ul',{className:'small'},...[
@@ -899,6 +899,43 @@ function about(){
       L('Yalnız bu bilgisayardan erişilir. Pencereyi kapatınca çalışan sohbetler işini bitirir, sonra arka plan da kendini kapatır.','It can only be reached from this computer. When you close the window, working chats finish first; then the background part closes too.'),
       L('Hatırlatıcı ya da görev kurarsan, işletim sisteminin zamanlayıcısına yalnız bir sonraki saat yazılır. Metinler uygulamanın kendi klasöründe kalır.','If you set a reminder or a task, only the next time is written to the system\'s scheduler. The texts stay in the app\'s own folder.'),
       L('Klasörler ve bağlantılar uygulamanın kendi ayarlarında durur. Dosyalarının yeri değişmez.','Folders and links are kept in the app\'s own settings. Your files stay where they are.')].map(t=>el('li',{textContent:t})))));
+}
+
+// ---- tour ----
+// Shown at the start until it is finished or turned off; "Skip" only closes it until the app is opened again.
+const TOUR=()=>[
+  [null,L('Hoş geldin','Welcome'),L('Bütün Claude Code oturumların bu pencerede. Bir dakikalık turla nerede ne olduğuna bakalım.','All your Claude Code sessions are in this window. Let\'s take a minute to see what is where.')],
+  [['list'],L('Oturumların','Your sessions'),L('Tıkladığın oturum sağda açılır; okur ve kaldığın yerden yazarsın. Sağ tıklayınca ad, renk, emoji, sabitleme, erteleme ve silme çıkar.','Click a session to open it on the right, read it and go on writing. Right-click it for its name, colour, emoji, pinning, snoozing and deleting.')],
+  [['list'],L('Seni bekleyenler','Waiting for you'),L('İzin isteyen sohbet turuncu yanar ve en üste çıkar. Yazan, terminalde açık olan, sırada bekleyen ve okunmamış cevabı olan sohbetlerin de kendi rengi ve etiketi vardır.','A chat that needs your permission lights up in orange and moves to the top. Chats that are replying, open in a terminal, in line or unread have their own colour and label too.')],
+  [['q','tabs','sort'],L('Ara ve süz','Search and filter'),L('Başlıklarda ve konuşmaların içinde ara, listeyi süz ve sırala.','Search the titles and the conversations, filter the list and sort it.')],
+  [['newc','newf'],L('Yeni sohbet ve klasör','New chat and folder'),L('İstediğin proje klasöründe yeni sohbet başlat. Oturumları bir klasörde toplarsan sohbetler birbirinden iş isteyebilir ve birbirine not bırakabilir.','Start a new chat in any project folder. Put sessions into one folder, and those chats can ask each other for work and leave each other notes.')],
+  [['work'],L('Yan yana pencereler','Windows side by side'),L('Listeden bir oturumu tutup buraya, bir pencerenin kenarına sürükle: yan yana açılırlar. Pencereleri başlığından taşı, aradaki çizgiden boyutlandır.','Drag a session from the list to the edge of a window here to open them side by side. Move windows by their titles and resize them with the line between them.')],
+  [['pl'],L('Hatırlatıcılar ve görevler','Reminders and tasks'),L('Bir saatte hatırlatma kur ya da Claude\'a zamanı gelince yapacağı bir iş ver. Uygulama kapalıyken de çalışır.','Set a reminder, or give Claude something to do at a set time. It works while the app is closed too.')],
+  [['cfg'],L('Ayarlar','Settings'),L('Tema, yazı, model, izinler, bildirimler ve güncelleme burada. Bu tanıtımı da buradaki Yardım bölümünden yeniden açabilirsin.','Theme, text, model, permissions, notifications and updates are here. You can also open this tour again from the Help section.')],
+  [['home'],L('Hazırsın','You are ready'),L('Buraya basınca ana sayfa açılır. Kısa notlar ve yalnız terminalde yapılabilenler orada yazar.','This opens the home page. It has short notes and what only the terminal can do.')]];
+function tour(){
+  const d=$('tour'),A=TOUR(),was=closed;if(d.open)return;let i=0;if(closed){closed=false;sideBar()}hint();
+  const h=el('h2',{id:'tour-h'}),p=el('p'),n=el('span',{className:'small'}),spot=el('div',{className:'spot'}),say1=el('div',{},h,p);say1.setAttribute('aria-live','polite');
+  const end=(off,t)=>{if(off&&set.tour){set.tour=false;save()}try{sessionStorage.setItem('oy-tour','1')}catch{}d.close();if(t)toast(t,7000)};
+  const skip=()=>end(false,set.tour?L('Tanıtım bir sonraki açılışta yine gelir.','The tour comes back the next time you open the app.'):''),to=k=>{i=Math.max(0,k);if(i>=A.length)return end(true);show()};
+  const never=set.tour?B(L('Bir daha gösterme','Don\'t show again'),()=>end(true,L('Tanıtımı Ayarlar\'daki Yardım bölümünden açabilirsin.','You can open the tour from the Help section of the settings.')),{className:'lt'}):null;
+  const sk=B(L('Atla','Skip'),skip),bk=B(L('Geri','Back'),()=>{to(i-1);if(!i)nx.focus()}),nx=B('',()=>to(i+1),{className:'main'}),card=el('div',{className:'card'},say1,el('div',{className:'row between'},n,el('div',{className:'row'},sk,bk,nx)),never);
+  // Around the part that is explained, and the text beside it where there is room.
+  const place=()=>{
+    const R4=(A[i][0]||[]).map(k=>$(k)).filter(e=>e.checkVisibility()).map(e=>e.getBoundingClientRect()).filter(r=>r.width&&r.height),W=innerWidth,H=innerHeight,w=card.offsetWidth,g=card.offsetHeight,at=(e,x,y)=>{e.style.left=x+'px';e.style.top=y+'px'},fit=(v,m)=>Math.max(12,Math.min(v,m-12));
+    spot.classList.toggle('none',!R4.length);if(!R4.length){at(spot,W/2,H/2);spot.style.width=spot.style.height='0';return at(card,fit((W-w)/2,W-w),fit((H-g)/2,H-g))}
+    const l=Math.max(3,Math.min(...R4.map(r=>r.left))-5),t=Math.max(3,Math.min(...R4.map(r=>r.top))-5),r=Math.min(W-3,Math.max(...R4.map(r=>r.right))+5),b=Math.min(H-3,Math.max(...R4.map(r=>r.bottom))+5);
+    at(spot,l,t);spot.style.width=r-l+'px';spot.style.height=b-t+'px';
+    if(r+16+w<=W-12)at(card,r+16,fit(t,H-g));else if(l-16-w>=12)at(card,l-16-w,fit(t,H-g));else if(b+16+g<=H-12)at(card,fit(l,W-w),b+16);else if(t-16-g>=12)at(card,fit(l,W-w),t-16-g);else at(card,fit((l+r-w)/2,W-w),fit((t+b-g)/2,H-g));
+  };
+  const show=()=>{h.textContent=A[i][1];p.textContent=A[i][2];n.textContent=`${i+1} / ${A.length}`;bk.hidden=!i;sk.hidden=i===A.length-1;nx.textContent=i===A.length-1?L('Bitir','Finish'):L('İleri','Next');place()};
+  d.replaceChildren(spot,card);d.oncancel=e=>{e.preventDefault();skip()};d.onkeydown=e=>{const k={ArrowRight:1,ArrowLeft:-1}[e.key];if(k&&i+k<A.length){e.preventDefault();to(i+k);nx.focus()}};
+  d.onclose=()=>{removeEventListener('resize',place);d.replaceChildren();if(was&&!closed){closed=true;sideBar()}};
+  addEventListener('resize',place);d.showModal();show();nx.focus();
+}
+function firstTour(){
+  let seen;try{seen=sessionStorage.getItem('oy-tour')}catch{}if(!set.tour||seen)return;
+  if($('dlg').open)$('dlg').addEventListener('close',()=>setTimeout(firstTour),{once:true});else tour();
 }
 
 // ---- start ----
@@ -921,7 +958,7 @@ let qt;$('q').oninput=()=>{clearTimeout(qt);qt=setTimeout(()=>{draw();for(const 
 $('sort').onchange=draw;
 $('all').onchange=e=>{for(const s of list)if(!locked(s))e.target.checked?sel.add(s.key):sel.delete(s.key);draw()};
 $('bdel').onclick=()=>ask([...sel].map(k=>S.get(k)).filter(Boolean));
-document.addEventListener('keydown',e=>{if(e.key==='f'&&(e.ctrlKey||e.metaKey)&&!$('app').hidden&&!$('dlg').open){e.preventDefault();if(closed){closed=false;sideBar()}$('q').focus();$('q').select()}});
+document.addEventListener('keydown',e=>{if(e.key==='f'&&(e.ctrlKey||e.metaKey)&&!$('app').hidden&&!$('dlg').open&&!$('tour').open){e.preventDefault();if(closed){closed=false;sideBar()}$('q').focus();$('q').select()}});
 events();
-scan().then(()=>{flow();back();upLook();setInterval(upLook,12*36e5)});
+scan().then(()=>{flow();back();upLook();firstTour();setInterval(upLook,12*36e5)});
 }

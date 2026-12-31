@@ -33,6 +33,8 @@ export const send=async t=>{
   if(!await until('document.querySelector(".act .txt").value!=='+JSON.stringify(t),1500))console.log('  not sent:',t,await js('const a=document.activeElement,p=document.querySelector(".act");return JSON.stringify([a.tagName,a.className,p.dataset.id,p.querySelector(".txt").disabled,p.querySelector(".send").disabled,p.querySelector(".send").hidden,p.querySelector(".lock").innerText,document.querySelector("#dlg").open,document.hasFocus(),document.querySelector("#toast").innerText])'));
 };
 for(const d of['Page','Runtime','Log'])await cdp(d+'.enable');
+// The tour would cover every test's page; tour.test.mjs is the one that wants it.
+if(!process.env.OY_TOUR)await cdp('Page.addScriptToEvaluateOnNewDocument',{source:"try{sessionStorage.setItem('oy-tour','1')}catch{}"});
 // --lang only works on Windows, so the page is told its language here.
 await cdp('Emulation.setUserAgentOverride',{userAgent:(await cdp('Browser.getVersion')).userAgent,acceptLanguage:'tr-TR'});
 // Several browsers starting at once: Edge then sometimes ignores --window-size and opens a tiny window.
