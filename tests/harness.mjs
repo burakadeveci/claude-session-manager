@@ -15,6 +15,8 @@ let id=0;const wait={};export const errs=[];ws.onmessage=e=>{const m=JSON.parse(
 export const cdp=(method,params={})=>new Promise(r=>{wait[++id]=r;ws.send(JSON.stringify({id,method,params}))});
 export const js=async x=>{const r=await cdp('Runtime.evaluate',{expression:`(async()=>{${x}})()`,awaitPromise:true,returnByValue:true,userGesture:true});return r.exceptionDetails?'!'+r.exceptionDetails.exception?.description:r.result?.value};
 export const until=async(x,ms=8000)=>{const t=Date.now();while(Date.now()-t<ms*3){if(await js('return !!('+x+')')===true)return true;await zz(60)}return false};
+// Until nothing moves any more.
+export const still=async()=>{await zz(60);return until('!document.getAnimations().some(a=>a instanceof CSSTransition)')};
 export const btn=(t,w='document')=>js(`const b=[...${w}.querySelectorAll('button')].find(b=>(b.textContent===${JSON.stringify(t)}||b.querySelector(':scope>span')?.textContent===${JSON.stringify(t)}||b.getAttribute('aria-label')===${JSON.stringify(t)})&&b.checkVisibility({visibilityProperty:true}));if(!b)throw new Error('no button: '+${JSON.stringify(t)});if(b.disabled)return 'disabled';b.click();return 'ok'`);
 export const text=s=>js(`return document.querySelector(${JSON.stringify(s)})?.innerText??''`);
 export const has=(s,t)=>`document.querySelector(${JSON.stringify(s)})?.innerText.includes(${JSON.stringify(t)})`;
