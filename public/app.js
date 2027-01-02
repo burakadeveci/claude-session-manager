@@ -29,7 +29,10 @@ const copy=(t,m)=>navigator.clipboard.writeText(t).then(()=>toast(m),()=>toast(L
 
 const ERR={LIVE:['Oturum şu an bir terminalde açık. Önce orada kapat.','This session is open in a terminal. Close it there first.'],BUSY:['Bu oturumda Claude şu an cevap yazıyor.','Claude is replying in this session right now.'],
 CHANGED:['Oturum listelendikten sonra değişmiş. Liste yenilendi, kontrol edip tekrar dene.','The session changed after it was listed. The list is refreshed; check it and try again.'],NOFILE:['Oturum dosyası bulunamadı.','The session file was not found.'],BADID:['Oturum kimliği geçersiz.','The session id is not valid.'],
-BINOFF:['Geri Dönüşüm Kutusu bu bilgisayarda kapalı. Kalıcı silmemek için durdum.','The Recycle Bin is turned off on this computer. Stopped, so that nothing is deleted for good.'],TRASH:['Geri Dönüşüm Kutusu\'na taşınamadı.','Could not move it to the Recycle Bin.'],
+BINOFF:['Geri Dönüşüm Kutusu bu bilgisayarda kapalı. Kalıcı silmemek için durdum.','The Recycle Bin is turned off on this computer. Stopped, so that nothing is deleted for good.'],TRASH:['Geri Dönüşüm Kutusu\'na taşınamadı. Dosya başka bir programda açık olabilir.','Could not move it to the Recycle Bin. A file may be open in another program.'],
+NOBIN:['Bu sürücüde Geri Dönüşüm Kutusu yok (ağ sürücüsü ya da USB bellek). Kalıcı silmemek için durdum.','This drive has no Recycle Bin (a network drive or USB stick). Stopped, so that nothing is deleted for good.'],
+FILES:['Seçtiğin dosyalardan biri bu arada değişmiş. Hiçbir şey silinmedi, listeye yeniden bak.','One of the chosen files has changed meanwhile. Nothing was deleted; look at the list again.'],
+HISTORY:['Yazdığın mesajlar geçmişten çıkarılamadı, bu yüzden sohbet de duruyor. Tekrar dene.','Your messages could not be taken out of the history, so the chat is still there. Try again.'],
 NOCLAUDE:['Claude Code bulunamadı. Kurulu olduğundan ve terminalde "claude" komutunun çalıştığından emin ol.','Claude Code was not found. Make sure it is installed and that "claude" works in a terminal.'],NOCWD:['Oturumun klasörü artık yok, bu yüzden devam edilemiyor.','The folder of this session no longer exists, so it cannot continue.'],
 BADTIME:['Gelecekte bir zaman seç.','Choose a time in the future.'],NOTERM:['Terminal programı bulunamadı.','No terminal program was found.'],BADNAME:['Bir ad yaz.','Enter a name.'],NODIR:['Böyle bir klasör yok.','There is no such folder.'],
 NOAUTO:['Bu Claude Code sürümünde Auto yok. Claude Code\'u güncelle ya da başka bir izin seç.','This version of Claude Code has no Auto mode. Update Claude Code or choose another permission.'],
@@ -811,16 +814,31 @@ function rename(s){
   i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}};
   dialog(L('Yeniden adlandır','Rename'),[i],[B(L('Kaydet','Save'),go,{className:'main'})]);i.select();
 }
-function ask(A){
-  dialog(A.length>1?L(`${A.length} oturum silinsin mi?`,`Delete ${A.length} sessions?`):L('Bu oturum silinsin mi?','Delete this session?'),
-    [el('ul',{},...A.map(s=>el('li',{textContent:`${title(s)} (${day(s.at)}, ${mb(s.size)})`}))),el('p',{className:'small',textContent:L('Konuşma dosyası, ona ait klasör, dosya geçmişi ve oturuma yüklenen dosyalar Geri Dönüşüm Kutusu\'na gider; oradan geri alabilirsin.','The conversation file, its folder, its file history and the files uploaded to it go to the Recycle Bin, where you can restore them.')})],
-    [B(L('Geri Dönüşüm Kutusu\'na taşı','Move to the Recycle Bin'),()=>{$('dlg').close();trash(A)},{className:'del'})]);
+// Files that Claude made in this chat. None is ticked at first; the user picks the ones to delete.
+function madeList(s,pick,on){
+  const box=el('div',{}),go=B(L('Claude\'un bu sohbette oluşturduğu dosyaları göster','Show the files Claude made in this chat'),async()=>{
+    box.replaceChildren(el('p',{className:'small',role:'status',textContent:L('Aranıyor…','Searching…')}));let r;
+    try{await api('made',ref(s),m=>{if(m.t==='made')r=m})}catch(e){box.replaceChildren(go,el('p',{className:'small',textContent:say(e)}));return}
+    const row=x=>{const i=Math.max(x.path.lastIndexOf('/'),x.path.lastIndexOf('\\')),c=el('input',{type:'checkbox',onchange(){c.checked?pick.set(x.path,x):pick.delete(x.path);on()}});
+      const warn=[x.changed?L('sonradan değişmiş','changed since'):'',x.other?L('başka sohbette de kullanılmış','also used in another chat'):''].filter(Boolean).join(', ');
+      return el('label',{className:'opt mf'},c,el('span',{},el('b',{textContent:x.path.slice(i+1)}),el('div',{className:'small',textContent:`${x.path.slice(0,i)||'/'} · ${day(x.mtime)} · ${mb(x.size)}`}),warn?el('div',{className:'warn',textContent:L('Dikkat: ','Careful: ')+warn}):null))};
+    box.replaceChildren(...(r.files.length?[el('p',{className:'small',textContent:L('Silmek istediklerini işaretle. Komutların oluşturduğu dosyalar burada görünmez.','Tick the ones to delete. Files made by commands are not shown here.')}),el('div',{className:'pls mfs',tabIndex:-1},...r.files.map(row))]
+      :[el('p',{className:'small',textContent:L('Bu sohbette oluşturulup hâlâ yerinde duran dosya yok.','No file made in this chat is still there.')})]));box.querySelector('input')?.focus();
+  });
+  box.append(go);return box;
 }
-async function trash(A){
+function ask(A){
+  const one=A.length===1,pick=new Map(),msgs=el('input',{type:'checkbox',id:'dmsg'}),what=L('Geri Dönüşüm Kutusu\'na taşı','Move to the Recycle Bin'),go=B(what,()=>{$('dlg').close();trash(A,{msgs:msgs.checked,files:[...pick.values()].map(x=>({path:x.path,mtime:x.mtime}))})},{className:'del'});
+  dialog(one?L('Bu oturum silinsin mi?','Delete this session?'):L(`${A.length} oturum silinsin mi?`,`Delete ${A.length} sessions?`),
+    [el('ul',{},...A.map(s=>el('li',{textContent:`${title(s)} (${day(s.at)}, ${mb(s.size)})`}))),el('p',{className:'small',textContent:L('Konuşma dosyası, ona ait klasör, dosya geçmişi ve oturuma yüklenen dosyalar Geri Dönüşüm Kutusu\'na gider; oradan geri alabilirsin.','The conversation file, its folder, its file history and the files uploaded to it go to the Recycle Bin, where you can restore them.')}),
+      el('label',{className:'opt'},msgs,el('span',{},L('Yazdığım mesajları da sil','Also delete the messages I wrote'),el('div',{className:'small',textContent:L('Claude Code\'un ortak geçmişinden çıkar; terminalde yukarı ok tuşuyla da gelmez.','Takes them out of Claude Code\'s shared history; the up arrow in the terminal no longer brings them back.')}))),
+      ...(one&&!A[0].draft?[madeList(A[0],pick,()=>{go.textContent=what+(pick.size?L(` (+${pick.size} dosya)`,` (+${pick.size} ${pick.size>1?'files':'file'})`):'')})]:[])],[go]);
+}
+async function trash(A,more={}){
   let ok=0;const er=[];
-  for(const [i,s] of A.entries()){toast(`${L('Siliniyor','Deleting')}: ${i+1} / ${A.length}`,6e5);try{await api('trash',ref(s));ok++;sel.delete(s.key);if(!sel.size)picking=false}catch(e){er.push(`${title(s)}: ${say(e)}`)}}
+  for(const [i,s] of A.entries()){toast(`${L('Siliniyor','Deleting')}: ${i+1} / ${A.length}`,6e5);try{await api('trash',{...ref(s),...more});ok++;sel.delete(s.key);if(!sel.size)picking=false}catch(e){er.push(`${title(s)}: ${say(e)}`)}}
   await scan();if(picking&&!sel.size){picking=false;draw()}
-  toast((ok?L(`${ok} oturum Geri Dönüşüm Kutusu'na taşındı. `,`Moved ${ok} ${ok>1?'sessions':'session'} to the Recycle Bin. `):'')+(er.length?L('Silinemeyen: ','Not deleted: ')+er.join('; '):''),er.length?12000:5000);
+  toast((ok?L(`${ok} oturum Geri Dönüşüm Kutusu'na taşındı. `,`Moved ${ok} ${ok>1?'sessions':'session'} to the Recycle Bin. `)+(more.files?.length?L(`Yanında ${more.files.length} dosya da gitti. `,`So did ${more.files.length} ${more.files.length>1?'files':'file'}. `):''):'')+(er.length?L('Silinemeyen: ','Not deleted: ')+er.join('; '):''),er.length?12000:5000);
 }
 const COLORS=[['#5f7688','Çelik','Steel'],['#2f6fd6','Mavi','Blue'],['#0f8a8a','Turkuaz','Teal'],['#4b8b3b','Yeşil','Green'],['#c98a12','Hardal','Mustard'],['#d2603a','Kiremit','Brick'],['#c2477f','Gül','Rose'],['#7a57c2','Mor','Purple']];
 // Fonts that are already on this computer; nothing is downloaded. A font is there if it changes the width of a sample.

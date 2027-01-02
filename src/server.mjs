@@ -2,7 +2,7 @@
 // Listens on 127.0.0.1 only, with a new key on every start. It exits a few seconds after its window closes,
 // or, if chats are still working then, when they are done.
 import http from 'http';import fs from 'fs';import P from 'path';import os from 'os';import {Worker} from 'worker_threads';import {randomBytes,randomUUID,timingSafeEqual} from 'crypto';
-import {PROJECTS,DATA,UUID,ls,liveIds,sideDirs} from './paths.mjs';import * as chat from './chat.mjs';import * as hub from './hub.mjs';import * as plan from './plan.mjs';import * as up from './update.mjs';import * as icon from './icon.mjs';import {recycle,terminal,reveal,openWindow,openUrl} from './platform.mjs';
+import {PROJECTS,DATA,UUID,ls,liveIds,sideDirs} from './paths.mjs';import * as chat from './chat.mjs';import * as hub from './hub.mjs';import * as plan from './plan.mjs';import * as up from './update.mjs';import * as icon from './icon.mjs';import * as history from './history.mjs';import {recycle,terminal,reveal,openWindow,openUrl} from './platform.mjs';
 const PUB=P.join(import.meta.dirname,'..','public'),SET=P.join(DATA,'settings.json'),VIEW=P.join(DATA,'view.json'),RUN=P.join(DATA,'instance.json');
 const DUE=process.argv.includes('--due'); // started by the system's scheduler: no window unless there is something to say
 const VERSION=JSON.parse(fs.readFileSync(P.join(import.meta.dirname,'..','package.json'),'utf8')).version;
@@ -26,7 +26,7 @@ const clean=s=>({theme:['light','dark'].includes(s.theme)?s.theme:'system',color
   size:Number.isInteger(s.size)&&s.size>=12&&s.size<=24?s.size:16,font:/^[\w .-]{1,40}$/.test(s.font||'')?s.font:''});
 const json=(f,d)=>{try{return JSON.parse(fs.readFileSync(f,'utf8'))}catch{return d}};
 
-const work=d=>new Promise((ok,no)=>{const k=new Worker(new URL('./scan.mjs',import.meta.url),{workerData:{detail:d}});k.on('message',ok);k.on('error',no);k.on('exit',()=>no(new Error('NOFILE')))});
+const work=(d,what='detail')=>new Promise((ok,no)=>{const k=new Worker(new URL('./scan.mjs',import.meta.url),{workerData:{[what]:d}});k.on('message',ok);k.on('error',no);k.on('exit',()=>no(new Error('NOFILE')))});
 const agents=b=>P.join(PROJECTS,b.proj,b.id,'subagents'),agentFile=b=>{const f=/^[\w-]{1,80}$/.test(b.agent)&&P.join(agents(b),`agent-${b.agent}.jsonl`);return f&&fs.existsSync(f)?f:fail('NOFILE')};
 const ops={
   async scan(b,w){
@@ -52,9 +52,23 @@ const ops={
     fs.appendFileSync(f,(st.size&&x[0]!==10?'\n':'')+JSON.stringify({type:'custom-title',customTitle:name,sessionId:b.id})+'\n');
     fs.utimesSync(f,st.atime,st.mtime);
   },
+  // Files that Claude made in this session, for the user to choose from.
+  async made(b,w){w({t:'made',...await work({file:file(b),agents:agents(b)},'made')})},
+  // `files`: made by Claude in this session and chosen by the user. `msgs`: also the prompts in history.jsonl.
+  // The conversation goes last, so that after a problem everything can be tried again.
   async trash(b){
-    const f=free(b);if(fs.statSync(f).mtimeMs!==b.mtime)fail('CHANGED');
-    await recycle([f,...sideDirs(b.proj,b.id)].filter(x=>fs.existsSync(x)));
+    const f=free(b),same=()=>{if(fs.statSync(f).mtimeMs!==b.mtime)fail('CHANGED')};same();
+    const files=(Array.isArray(b.files)?b.files:[]).map(x=>({path:x?.path,mtime:x?.mtime}));
+    if(files.length){
+      const may=new Map((await work({file:f,agents:agents(b)},'made')).files.map(x=>[x.path,x.mtime]));
+      if(files.some(x=>!may.has(x.path)||may.get(x.path)!==x.mtime))fail('FILES');
+    }
+    const h=b.msgs===true?await history.prepare(b.id):null;
+    try{
+      if(files.length||h)await recycle([...files.map(x=>x.path),...(h?[h.copy]:[])]);
+      free(b);same();await h?.commit();
+    }finally{h?.drop()}
+    await recycle([f,...sideDirs(b.proj,b.id),...(h?.pastes||[])].filter(x=>fs.existsSync(x)));
     hub.forget(b.id);plan.forget(b.id);send();
   },
   async resume(b){free(b);await terminal(dir(hub.cwdOf(b.id)||b.cwd)||os.homedir(),b.id,DATA)},

@@ -28,6 +28,8 @@ const PS=`$ErrorActionPreference='Stop';$ProgressPreference='SilentlyContinue'
 if(Get-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\BitBucket\\Volume\\*' -EA 0|?{$_.NukeOnDelete -eq 1}){exit 3}
 Add-Type -AssemblyName Microsoft.VisualBasic
 $a=ConvertFrom-Json $env:OY_PATHS
+# Network drives and USB sticks have no Recycle Bin: Windows would delete for good.
+foreach($p in $a){$r=[IO.Path]::GetPathRoot($p);if($r.StartsWith('\\\\') -or ([IO.DriveInfo]$r).DriveType -ne 'Fixed'){exit 4}}
 foreach($p in $a){if(Test-Path -LiteralPath $p -PathType Container){[Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory($p,'OnlyErrorDialogs','SendToRecycleBin')}else{[Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($p,'OnlyErrorDialogs','SendToRecycleBin')}}`;
 // The trash of the freedesktop.org standard, which every Linux desktop shows.
 export const linuxTrash=()=>P.join(process.env.XDG_DATA_HOME||P.join(HOME,'.local/share'),'Trash');
@@ -45,7 +47,7 @@ export async function recycle(L){
   if(WIN)code=await run('powershell.exe',['-NoProfile','-NonInteractive','-EncodedCommand',Buffer.from(PS,'utf16le').toString('base64')],{env:{...process.env,OY_PATHS:JSON.stringify(L)}});
   else if(MAC)code=fs.existsSync('/usr/bin/trash')?await run('/usr/bin/trash',L):await run('/usr/bin/osascript',['-e','on run argv','-e','repeat with p in argv','-e','tell application "Finder" to delete (POSIX file p as alias)','-e','end repeat','-e','end run',...L]);
   else try{linuxRecycle(L)}catch{code=await run('gio',['trash','--',...L]).catch(()=>1)}
-  if(WIN&&code===3)throw new Error('BINOFF');
+  if(WIN&&code===3)throw new Error('BINOFF');if(WIN&&code===4)throw new Error('NOBIN');
   if(code||L.some(x=>fs.existsSync(x)))throw new Error('TRASH');
 }
 

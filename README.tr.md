@@ -20,7 +20,7 @@
 - **İzinler:** Claude'un sormadan neler yapabileceğini genel olarak, klasöre ya da sohbete göre seç.
 - **Klasörler:** Oturumları klasörlere sürükle. Dosyaların yeri değişmez.
 - **Sohbetleri konuştur:** Aynı klasördeki ya da eşleştirdiğin sohbetler birbirinden iş isteyebilir ve birbirine not bırakabilir. Ayrıntısı aşağıda.
-- **Temizle:** Oturumları yeniden adlandır, tek tek ya da topluca sil. Silinenler Geri Dönüşüm Kutusu'na gider; terminalde açık olan oturuma dokunulmaz.
+- **Temizle:** Oturumları yeniden adlandır, tek tek ya da topluca sil. İstersen yazdığın mesajlar ve Claude'un oluşturduğu dosyalar da gider. Silinenler Geri Dönüşüm Kutusu'na gider; terminalde açık olan oturuma dokunulmaz.
 - **Ayarlar:** Açık veya koyu tema, istediğin renk, uygulamanın simgesi (istediğin renkte altı çizim ya da kendi resmin), yazı boyutu ve tipi, açılış ekranı, klavye kısayolları, kısa tanıtım, Türkçe veya İngilizce, ses ve bildirimler, güncelleme.
 
 ## Görseller
@@ -83,7 +83,7 @@ Bir sohbette ya da `CLAUDE.md` içinde verdiğin talimatlar bunların hepsinden 
 - **İzinler:** Sen değiştirmedikçe sohbetler Claude Code'un **Auto** moduyla çalışır: Claude sıradan işleri sormadan yapar, riskli gördüğünü durdurur ya da sana sorar. Yanılabilir; önemli dosyalarda **Her işlemde sor**'u seç. "Bütün izinleri atla" modu yoktur. Hesabında ya da sürümünde Auto yoksa uygulama bunu söyler.
 - **"Bu iş bitene kadar dosya düzenlemelerini sorma"** projenin içindeki sıradan dosyaları kapsar. Komutlar, `.git` ya da `.env` gibi gizli dosyalar ve projenin dışındaki her şey yine sorulur.
 - **Kullanım:** Mesajlar kendi Claude Code'un üzerinden gider ve planından harcar. Uzun oturumlarda mesaj başına daha çok harcanır.
-- **Silme:** Konuşma dosyası, klasörü, dosya geçmişi ve yüklenen dosyalar taşınır. Yazdığın istemler `~/.claude/history.jsonl` içinde kalır; oturumun claude.ai'daki kopyası etkilenmez.
+- **Silme:** Konuşma dosyası, klasörü, dosya geçmişi ve yüklenen dosyalar taşınır. Silerken seçmezsen iki şey kalır: `~/.claude/history.jsonl` içindeki yazdığın mesajlar ve Claude'un o sohbette oluşturduğu dosyalar (bunları tek tek işaretlersin). Önceden var olan dosyalar ve komutların oluşturdukları listede çıkmaz. Oturumun claude.ai'daki kopyası etkilenmez.
 - **Hatırlatıcılar ve görevler** uygulama kapalıyken de çalışır: Sisteminin zamanlayıcısındaki tek bir kayıt sıradaki saati tutar ve uygulamanın arka planını başlatır. Bilgisayar kapalıysa açılınca hatırlatılır; birkaç dakikadan çok geciken görev önce sana sorar. Görev de her mesaj gibi planından harcar ve onun için seçtiğin izinle çalışır.
 - **Düşünmeler:** Claude Code çoğunu metinsiz kaydeder. Onlarda yalnız "Düşündü" yazar.
 - **Otomatik mesajlar** da planından harcar. Sınırını klasör sayfasından ayarlarsın.

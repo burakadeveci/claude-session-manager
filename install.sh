@@ -58,7 +58,7 @@ if [ "$os" = darwin ]; then
   cat > "$b/Contents/Info.plist" <<P
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict><key>CFBundleName</key><string>$title</string><key>CFBundleIdentifier</key><string>local.oturum-yoneticisi</string><key>CFBundleExecutable</key><string>run</string><key>CFBundleIconFile</key><string>icon</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleShortVersionString</key><string>1.5.0</string><key>LSUIElement</key><true/></dict></plist>
+<plist version="1.0"><dict><key>CFBundleName</key><string>$title</string><key>CFBundleIdentifier</key><string>local.oturum-yoneticisi</string><key>CFBundleExecutable</key><string>run</string><key>CFBundleIconFile</key><string>icon</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleShortVersionString</key><string>1.6.0</string><key>LSUIElement</key><true/></dict></plist>
 P
   if [ -d "$HOME/Desktop" ] && [ ! -e "$HOME/Desktop/$title" ]; then ln -s "$b" "$HOME/Desktop/$title" 2>/dev/null || true; fi
 else

@@ -1,6 +1,6 @@
 // Worker: reads the transcripts so that a long scan never blocks the server.
 import fs from 'fs';import P from 'path';import {parentPort,workerData} from 'worker_threads';
-import {PROJECTS,UUID,ls,sideDirs} from './paths.mjs';
+import {CLAUDE,DATA,PROJECTS,UUID,ls,sideDirs} from './paths.mjs';
 
 // Long texts are shortened for the page; the whole text of one tool call is read again on request.
 const CUT=4000,cut=t=>t.length>CUT?t.slice(0,CUT):t,ansi=t=>t.replace(/\x1b\[[0-9;?]*[A-Za-z]/g,'');
@@ -79,7 +79,43 @@ function readLines(file,on){
 }
 const size=d=>ls(d).reduce((s,e)=>{const p=P.join(d,e.name);try{return s+(e.isDirectory()?size(p):fs.statSync(p).size)}catch{return s}},0);
 
-if(parentPort&&workerData.detail){
+// Files that Claude's own Write tool made in one session and that are still there. Files that were there before are never listed.
+function made({file,agents}){
+  const WIN=process.platform==='win32',key=p=>{const n=P.normalize(p);return WIN?n.toLowerCase():n},real=p=>{try{return key(fs.realpathSync.native(p))}catch{return key(p)}};
+  const logs=(f,d)=>[f,...ls(d).filter(e=>e.name.endsWith('.jsonl')).map(e=>P.join(d,e.name))],M=new Map();
+  for(const f of logs(file,agents)){
+    const calls=new Map();readLines(f,l=>{
+      if(!l.includes('"tool_use"')&&!l.includes('"tool_result"'))return;let d;try{d=JSON.parse(l)}catch{return}
+      const c=d.message?.content;if(!Array.isArray(c))return;
+      for(const x of c){
+        if(x.type==='tool_use'&&/^(Read|Write|Edit|MultiEdit|NotebookEdit)$/.test(x.name))calls.set(x.id,{name:x.name,path:x.input?.file_path||x.input?.notebook_path});
+        if(x.type!=='tool_result'||x.is_error)continue;
+        const u=calls.get(x.tool_use_id);if(!u||typeof u.path!=='string'||!P.isAbsolute(u.path))continue;
+        const t=typeof x.content==='string'?x.content:Array.isArray(x.content)?x.content.map(y=>y.text||'').join(''):'',r=d.toolUseResult;
+        const k=key(u.path),o=M.get(k),ts=Date.parse(d.timestamp)||0,neu=u.name==='Write'&&(r?.type?r.type==='create':/^File created successfully/.test(t));
+        if(!o)M.set(k,{path:P.normalize(u.path),made:neu,first:ts,ts});else{if(ts<o.first){o.first=ts;o.made=neu}if(u.name!=='Read')o.ts=Math.max(o.ts,ts)}
+      }
+    });
+  }
+  // Claude's own folder (memories, skills, settings) and this app's are left alone.
+  const own=[CLAUDE,DATA].map(real);let gone=0;const L=[];
+  for(const [k,o] of M){
+    if(!o.made)continue;let s;try{s=fs.lstatSync(o.path)}catch{gone++;continue}
+    if(!s.isFile()||own.some(d=>real(o.path).startsWith(d+P.sep)))continue;
+    L.push({k,path:o.path,size:s.size,mtime:s.mtimeMs,changed:s.mtimeMs>o.ts+10000});
+  }
+  if(L.length){
+    const by=new Map(L.map(x=>[x.k,x])),skip=new Set(logs(file,agents));
+    for(const p of ls(PROJECTS).filter(e=>e.isDirectory()))for(const e of ls(P.join(PROJECTS,p.name))){
+      const d=P.join(PROJECTS,p.name,e.name),F=e.name.endsWith('.jsonl')?[d]:e.isDirectory()?logs('',P.join(d,'subagents')).slice(1):[];
+      for(const f of F)if(!skip.has(f))try{readLines(f,l=>{for(const m of l.matchAll(/"(?:file_path|notebook_path|filePath)":("(?:[^"\\]|\\.)*")/g))try{const x=by.get(key(JSON.parse(m[1])));if(x)x.other=true}catch{}})}catch{}
+    }
+  }
+  return{files:L.map(({k,...x})=>x).sort((a,b)=>a.path.localeCompare(b.path)),gone};
+}
+
+if(parentPort&&workerData.made)parentPort.postMessage(made(workerData.made));
+else if(parentPort&&workerData.detail){
   const {file,agents,only,side}=workerData.detail,o=makeParser({det:true,side,only});readLines(file,o.line);
   if(only)parentPort.postMessage(o.calls.get(only)||null);
   else{

@@ -20,7 +20,7 @@ A small desktop app for Windows, macOS and Linux that lists your [Claude Code](h
 - **Permissions:** choose how much Claude may do without asking, in general, per folder or per chat.
 - **Folders:** drag sessions into folders. Files are not moved.
 - **Let chats talk to each other:** chats in one folder, or any two that you link, can ask each other for work and leave each other notes. See below.
-- **Clean up:** rename sessions, or delete one or many. Deleted sessions go to the Recycle Bin or trash, and a session that is open in a terminal is never touched.
+- **Clean up:** rename sessions, or delete one or many. If you like, the messages you wrote and files that Claude made go with them. Deleted sessions go to the Recycle Bin or trash, and a session that is open in a terminal is never touched.
 - **Settings:** light or dark theme, any colour, the app's icon (six drawings in any colour, or your own picture), text size and font, what opens first, keyboard shortcuts, a short tour of the app, English or Turkish, sound and notifications, updates.
 
 ## Pictures
@@ -83,7 +83,7 @@ Your own instructions in a chat or in `CLAUDE.md` come before all of this.
 - **Permissions:** chats run in Claude Code's **Auto** mode unless you choose otherwise: Claude does routine work without asking, and stops or asks you when something looks risky. It can be wrong. For important files choose **Ask for every action**. There is no "skip all permissions" mode. If your account or version has no Auto mode, the app tells you.
 - **"Do not ask for file edits until this job ends"** covers ordinary files inside the project. Commands, hidden files such as `.git` or `.env`, and anything outside the project are still asked about.
 - **Usage:** messages go through your own Claude Code and count towards your plan. Long sessions use more per message.
-- **Deleting** moves the transcript, its folder, its file history and its uploads. The prompts you typed stay in `~/.claude/history.jsonl`, and a copy of the session on claude.ai is not affected.
+- **Deleting** moves the transcript, its folder, its file history and its uploads. Two things stay unless you choose otherwise when deleting: the prompts you typed, in `~/.claude/history.jsonl`, and the files Claude made in that chat, which you tick one by one. Files that were there before, and files made by commands, are never listed. A copy of the session on claude.ai is not affected.
 - **Reminders and tasks** also work while the app is closed: one entry in your system's scheduler holds the next time and starts the app's background part. If the computer was off, you are reminded when it is on again; a task that is more than a few minutes late asks you first. A task uses your plan like any message, with the permission you choose for it.
 - **Thinking:** Claude Code saves most thoughts without their text. Those only say "Thought".
 - **Automatic messages** between chats use your plan too. Set their limit on the folder page.
