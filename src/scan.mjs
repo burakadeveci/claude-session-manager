@@ -19,7 +19,7 @@ export function outcome(b,r,name,full){
 export function makeParser({det=false,side=false,only=null}={}){
   const o={custom:'',ai:'',cwd:'',first:0,last:0,tok:0,model:'',msgs:[]},calls=new Map();
   o.line=l=>{
-    if(!/"type":"(user|assistant|ai-title|custom-title)"|"subtype":"(local_command|compact_boundary)"/.test(l))return;
+    if(!/"type":"(user|assistant|ai-title|custom-title|queued_command)"|"subtype":"(local_command|compact_boundary)"/.test(l))return;
     let d;try{d=JSON.parse(l)}catch{return}
     if(d.type==='ai-title'){o.ai=d.aiTitle||o.ai;return}
     if(d.type==='custom-title'){o.custom=d.customTitle||'';return}
@@ -31,6 +31,12 @@ export function makeParser({det=false,side=false,only=null}={}){
       return;
     }
     if(d.type==='system'&&d.subtype==='compact_boundary'){const k=d.compactMetadata||{};o.tok=k.postTokens||0;o.msgs.push({r:'k',t:'',ts,pre:k.preTokens||0,post:k.postTokens||0,auto:k.trigger!=='manual'});return}
+    // What the user wrote while Claude was working is kept as an attachment, not as a message.
+    if(d.type==='attachment'){
+      const a=d.attachment;if(a?.type!=='queued_command'||a.commandMode!=='prompt'||a.isMeta||a.origin&&a.origin.kind!=='human'||d.isSidechain&&!side)return;
+      const b=Array.isArray(a.prompt)?a.prompt:[{type:'text',text:String(a.prompt??'')}],t=(b.filter(x=>x.type==='text').map(x=>x.text).join('\n\n')+(b.some(x=>x.type==='image')?'\n[image]':'')).trim();
+      if(t&&!/^<(task-notification|system-reminder|local-command)/.test(t)){if(ts)o.last=Math.max(o.last,ts);o.msgs.push({r:'u',t,ts})}return;
+    }
     if((d.type!=='user'&&d.type!=='assistant')||(d.isSidechain&&!side)||d.isMeta||!d.message)return;
     if(ts){o.first=o.first||ts;o.last=Math.max(o.last,ts)}
     o.cwd=o.cwd||d.cwd||'';

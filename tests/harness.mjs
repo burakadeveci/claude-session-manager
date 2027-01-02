@@ -29,12 +29,13 @@ export const key=async(k,mod=0)=>{for(const t of['keyDown','keyUp'])await cdp('I
 export const titles=()=>js(`return [...document.querySelectorAll('.it b')].map(b=>b.textContent)`);
 export const shot=async f=>{if(SHOTS)fs.writeFileSync(P.join(SHOTS,f+'.png'),Buffer.from((await cdp('Page.captureScreenshot')).data,'base64'))};
 export const go=async u=>{await cdp('Page.navigate',{url:u});return until('document.querySelector("#app")&&!document.querySelector("#app").hidden')};
-export const idle='!document.querySelector(".act .send").hidden&&!document.querySelector(".act .txt").disabled';
+export const idle='!document.querySelector(".act").dataset.b';
 export const send=async t=>{
   await type('.act .txt',t);await key('Enter');
-  if(!await until('document.querySelector(".act .txt").value!=='+JSON.stringify(t),1500))console.log('  not sent:',t,await js('const a=document.activeElement,p=document.querySelector(".act");return JSON.stringify([a.tagName,a.className,p.dataset.id,p.querySelector(".txt").disabled,p.querySelector(".send").disabled,p.querySelector(".send").hidden,p.querySelector(".lock").innerText,document.querySelector("#dlg").open,document.hasFocus(),document.querySelector("#toast").innerText])'));
+  if(!await until('document.querySelector(".act .txt").value!=='+JSON.stringify(t),1500))console.log('  not sent:',t,await js('const a=document.activeElement,p=document.querySelector(".act");return JSON.stringify([a.tagName,a.className,p.dataset.id,p.dataset.b,p.querySelector(".lock").innerText,document.querySelector("#dlg").open,document.hasFocus(),document.querySelector("#toast").innerText])'));
 };
 for(const d of['Page','Runtime','Log'])await cdp(d+'.enable');
+if(!process.env.OY_NEWS)await cdp('Page.addScriptToEvaluateOnNewDocument',{source:"try{sessionStorage.setItem('oy-news','1')}catch{}"});
 // The tour would cover every test's page; tour.test.mjs is the one that wants it.
 if(!process.env.OY_TOUR)await cdp('Page.addScriptToEvaluateOnNewDocument',{source:"try{sessionStorage.setItem('oy-tour','1')}catch{}"});
 // --lang only works on Windows, so the page is told its language here.

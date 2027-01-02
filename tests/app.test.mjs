@@ -26,8 +26,8 @@ await main(async()=>{
   await pick('Terminalde açık');ok('no writing to a session open in a terminal',await js('return document.querySelector(".act .box").hidden')&&(await btn('Sil','document.querySelector(".act .acts")'))==='disabled'&&(await btn('Yeniden adlandır'))==='disabled');
 
   console.log('Chat');
-  await pick('Işıklı');await type('.act .txt','ilk satır');await key('Enter',8);ok('Shift+Enter does not send',await js('return !document.querySelector(".act .txt").disabled'));
-  await send('Selam çğş');ok('the box locks while Claude replies',await until('!document.querySelector(".act .stop").hidden'));
+  await pick('Işıklı');await type('.act .txt','ilk satır');await key('Enter',8);ok('Shift+Enter does not send',await js('return !document.querySelector(".act").dataset.b'));
+  await send('Selam çğş');ok('Stop appears while Claude replies',await until('!document.querySelector(".act .stop").hidden'));
   ok('the reply streams and is saved',await until(idle+'&&'+has('.act .msgs','echo: Selam çğş')),await text('.act .msgs'));
   ok('HTML in a reply cannot run',await js('return document.title')!=='XSS'&&await js('return !document.querySelector(".act .msgs img")'));
   ok('the message is in the file once',(fs.readFileSync(P.join(PR,ID(1)+'.jsonl'),'utf8').match(/"content":"Selam çğş"/g)||[]).length===1&&(await js('return [...document.querySelectorAll(".m.u")].filter(x=>x.innerText.includes("Selam")).length'))===1);

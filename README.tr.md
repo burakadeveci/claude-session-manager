@@ -11,6 +11,8 @@
 - **Bul:** Başlıklarda ve bütün konuşmaların içinde ara; tarihe, boyuta ya da uzunluğa göre sırala; açık, boş ve eski oturumları süz.
 - **Oku:** Konuşmanın tamamı, tabloları ve kodlarıyla. Çalıştırılan her komut, değişen satırlar (yeşil ve kırmızı), alt ajanlar ve kaydedilen düşünmeler birer satırdır; tıklayınca açılır.
 - **Sürdür ya da başlat:** Mesaj yaz, cevap aynı pencerede aksın ve aynı oturuma kaydedilsin. İstediğin proje klasöründe yeni sohbet aç ya da tek tıkla terminal sekmesinde devam et. Modeli ve düşünme düzeyini seç, sohbeti çatallayıp kopyasında ilerle.
+- **Claude çalışırken de yaz:** Enter mesajını sıraya ekler, Ctrl+Enter işi kesmeden hemen iletir: Claude onu o anki adımını bitirince görür. Bekleyen mesajı geri alabilirsin. Yukarı ok, o sohbette eskiden yazdıklarını getirir.
+- **Dosya ekle:** Dosya, resim ve klasörleri sohbete sürükle, yapıştır ya da ataş düğmesini kullan. Yolları mesaja yazılır; resimleri Claude doğrudan görür.
 - **Bağlamı gör:** Her sohbetin bağlamının ne kadar dolduğunu bir çubuk gösterir. Eski kısmın kaç token olunca özetleneceğini sen seçersin.
 - **Yan yana:** Birkaç sohbeti aynı anda aç. İstediğin pencereyi sağa ya da aşağı böl, tek tıkla dörtlü düzene geç. Pencereleri başlığından tutup taşı, boyutlandır, küçült, tam boy yap. Düzenin bir sonraki açılışta aynı kalır.
 - **Seni bekleyeni gör:** İzin bekleyen sohbetler ses ve bildirimle en üste çıkar. Yazan, terminalde açık olan, sırada bekleyen ve okunmamış cevabı olan sohbetlerin her birinin kendi rengi vardır.
@@ -21,7 +23,7 @@
 - **Klasörler:** Oturumları klasörlere sürükle. Dosyaların yeri değişmez.
 - **Sohbetleri konuştur:** Aynı klasördeki ya da eşleştirdiğin sohbetler birbirinden iş isteyebilir ve birbirine not bırakabilir. Ayrıntısı aşağıda.
 - **Temizle:** Oturumları yeniden adlandır, tek tek ya da topluca sil. İstersen yazdığın mesajlar ve Claude'un oluşturduğu dosyalar da gider. Silinenler Geri Dönüşüm Kutusu'na gider; terminalde açık olan oturuma dokunulmaz.
-- **Ayarlar:** Açık veya koyu tema, istediğin renk, uygulamanın simgesi (istediğin renkte altı çizim ya da kendi resmin), yazı boyutu ve tipi, açılış ekranı, klavye kısayolları, kısa tanıtım, Türkçe veya İngilizce, ses ve bildirimler, güncelleme.
+- **Ayarlar:** Açık veya koyu tema, istediğin renk, uygulamanın simgesi (istediğin renkte altı çizim ya da kendi resmin), yazı boyutu ve tipi, açılış ekranı, klavye kısayolları, kısa tanıtım, Türkçe veya İngilizce, yazım denetiminin dili, mesaj kutusunun boyu, ses ve bildirimler, güncelleme.
 
 ## Görseller
 
@@ -74,7 +76,7 @@ Bir sohbette ya da `CLAUDE.md` içinde verdiğin talimatlar bunların hepsinden 
 ## Yalnız terminalde yapılabilenler
 
 - Menü açan komutlar: `/config`, `/resume`, `/mcp`, `/permissions`, `/agents`, `/login` gibi.
-- Görsel yapıştırmak, `@` ile dosya seçmek, Esc Esc ile geri dönmek.
+- `@` ile dosya seçmek, Esc Esc ile geri dönmek.
 - Terminalde açık olan bir oturuma yazmak. Önce orada kapatman gerekir.
 - Claude'un arka planda bıraktığı işleri beklemek. Buradaki her mesaj cevabıyla birlikte biter.
 
@@ -86,12 +88,14 @@ Bir sohbette ya da `CLAUDE.md` içinde verdiğin talimatlar bunların hepsinden 
 - **Silme:** Konuşma dosyası, klasörü, dosya geçmişi ve yüklenen dosyalar taşınır. Silerken seçmezsen iki şey kalır: `~/.claude/history.jsonl` içindeki yazdığın mesajlar ve Claude'un o sohbette oluşturduğu dosyalar (bunları tek tek işaretlersin). Önceden var olan dosyalar ve komutların oluşturdukları listede çıkmaz. Oturumun claude.ai'daki kopyası etkilenmez.
 - **Hatırlatıcılar ve görevler** uygulama kapalıyken de çalışır: Sisteminin zamanlayıcısındaki tek bir kayıt sıradaki saati tutar ve uygulamanın arka planını başlatır. Bilgisayar kapalıysa açılınca hatırlatılır; birkaç dakikadan çok geciken görev önce sana sorar. Görev de her mesaj gibi planından harcar ve onun için seçtiğin izinle çalışır.
 - **Düşünmeler:** Claude Code çoğunu metinsiz kaydeder. Onlarda yalnız "Düşündü" yazar.
+- **Eklenen dosyalar:** Tarayıcı, sürüklenen dosyanın yerini söylemez. Uygulama dosyayı açık Explorer pencerelerinde, proje klasöründe, masaüstünde, indirilenlerde, belgelerde ve resimlerde adı, boyutu ve tarihiyle arar. Emin olamazsa kendi klasörüne bir kopya koyup Claude'a onun yolunu verir; kopya, sohbetle birlikte silinir.
+- **Yazım denetimi ve bildirim izni** uygulamanın kendi tarayıcı profiline yazılır; değişiklik, uygulamayı kapatıp açınca geçerli olur. macOS'ta denetimin dilini sistem belirleyebilir.
 - **Otomatik mesajlar** da planından harcar. Sınırını klasör sayfasından ayarlarsın.
 - Uygulama, Claude Code'un biçimini belgelemediği dosyaları okur. Bir Claude Code güncellemesi bir şeyi bozabilir; öyle olursa issue aç.
 
 ## Gizlilik ve güvenlik
 
-İnternette bir sunucusu, istatistik toplaması ya da hesabı yoktur. Açılınca (ve açık kaldıkça günde iki kez) GitHub'dan yalnız en yeni sürümün numarasını okur; bunu Ayarlar'dan kapatabilirsin. Güncellemeyi yalnız sen düğmeye basınca indirir. Küçük bir Node.js süreci yalnız `127.0.0.1` adresini dinler, her açılışta yeni bir rastgele anahtar üretir, anahtarsız ya da başka sitelerden gelen istekleri reddeder ve pencereyi kapatınca birkaç saniye içinde, çalışan sohbet varsa o bitince kapanır. Yalnız belirli işleri yapabilir: listelemek, okumak, yeniden adlandırmak, kutuya taşımak, sohbet, bağlı sohbetler arasında mesaj iletmek, zamanlayıcısını kurmak; terminali, klasörü, claude.ai'daki bir artifact'ı ya da bize yazılacak bir e-postayı açmak. Claude'a gönderdiğin mesajlar dışında, burada okuduğun hiçbir şey bilgisayarından çıkmaz.
+İnternette bir sunucusu, istatistik toplaması ya da hesabı yoktur. Açılınca (ve açık kaldıkça günde iki kez) GitHub'dan yalnız en yeni sürümün numarasını okur; bunu Ayarlar'dan kapatabilirsin. Güncellemeyi yalnız sen düğmeye basınca indirir. Küçük bir Node.js süreci yalnız `127.0.0.1` adresini dinler, her açılışta yeni bir rastgele anahtar üretir, anahtarsız ya da başka sitelerden gelen istekleri reddeder ve pencereyi kapatınca birkaç saniye içinde, çalışan sohbet varsa o bitince kapanır. Yalnız belirli işleri yapabilir: listelemek, okumak, yeniden adlandırmak, kutuya taşımak, sohbet, bağlı sohbetler arasında mesaj iletmek, zamanlayıcısını kurmak; terminali, klasörü, claude.ai'daki bir artifact'ı ya da bize yazılacak bir e-postayı açmak. Claude'a gönderdiğin mesajlar ve ekleri dışında, burada okuduğun hiçbir şey bilgisayarından çıkmaz.
 
 ## Geliştirme
 

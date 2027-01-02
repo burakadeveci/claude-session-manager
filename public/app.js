@@ -8,7 +8,7 @@ let tr=true,loc='tr';const L=(t,e)=>bin(tr?t:e);
 const setLang=()=>{tr=set.lang==='auto'?navigator.language.startsWith('tr'):set.lang==='tr';loc=tr?'tr':'en-GB';R.lang=tr?'tr':'en'};setLang();
 
 const S=new Map(),sel=new Set(),chats=new Map(),notes=new Map(),drafts=new Map(),unread=new Set();
-let H={folders:[],chats:{},pairs:[],limit:10,feed:[],waiting:[],paused:[]};const shut=new Set(BOOT.view?.shut);
+let H={folders:[],chats:{},pairs:[],limit:10,feed:[],waiting:[],paused:[],next:[]};const shut=new Set(BOOT.view?.shut);
 let tab='all',plans=[],picking=false,later=false,missing=new Set(),live=new Set(),scanning=null,list=[];
 
 const el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c.filter(x=>x!=null));return e};
@@ -17,7 +17,7 @@ const ICON={side:'M3 4h18v16H3zM12 4v16',fold:'M3 4h18v16H3zM9 4v16M16 9l-3 3 3 
 term:'M3 5h18v14H3zM7 9l3 3-3 3M12.500 15H17',pen:'M4 20l1-4L16.500 4.500l3 3L8 19zM14 7l3 3',folder:'M3 6h6l2 2.500h10V19H3z',link:'M4 8.500h14l-3.500-3.500M20 15.500H6L9.500 19',copy:'M9 9h11v11H9zM15 9V4H4v11h5',out:'M12 4H5v16h14v-7M12 12l8-8M15 4h5v5',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5.500M14 11v5.500',refresh:'M19.500 12a7.500 7.500 0 1 1-2.200-5.300L20 9.400M20 4.500v5h-5',
 gear:(()=>{let d='';const P2=(a,r)=>(12+r*Math.cos(a)).toFixed(3)+' '+(12+r*Math.sin(a)).toFixed(3);for(let i=0;i<8;i++)for(const [o,r] of [[-.24,7],[-.15,9.500],[.15,9.500],[.24,7]])d+=(d?'L':'M')+P2(i*Math.PI/4+o,r);return d+'ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z'})(),
 pin:'M9 4h6l-1 6 3 3.500H7L10 10zM12 13.500V20',smile:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM8.500 14.500c1.800 2.200 5.200 2.200 7 0M9 9v.900M15 9v.900',fork:'M6 3v18M6 14c0-5 11-2 11-9M13.500 7.500L17 4l3.500 3.500',clock:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM12 7v5l3.500 2',bell:'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',plan:'M4 6h16v14H4zM4 10.500h16M8 3v5M16 3v5',check:'M4 4h16v16H4zM8 12l3 3 5-6',play:'M7 5l12 7-12 7z',
-left:'M20 12H4M10 6l-6 6 6 6',right:'M4 12h16M14 6l6 6-6 6',up:'M12 20V4M6 10l6-6 6 6',down:'M12 4v16M6 14l6 6 6-6',even:'M4 4h7v7H4zM13.500 4H20v7h-6.500zM4 13.500h7V20H4zM13.500 13.500H20V20h-6.500z',art:'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5'};
+clip:'M19.500 11.500l-7.300 7.300a4.600 4.600 0 0 1-6.500-6.500l7.800-7.800a3.100 3.100 0 0 1 4.400 4.400l-7.600 7.600a1.500 1.500 0 0 1-2.200-2.200l6.800-6.800',left:'M20 12H4M10 6l-6 6 6 6',right:'M4 12h16M14 6l6 6-6 6',up:'M12 20V4M6 10l6-6 6 6',down:'M12 4v16M6 14l6 6 6-6',even:'M4 4h7v7H4zM13.500 4H20v7h-6.500zM4 13.500h7V20H4zM13.500 13.500H20V20h-6.500z',art:'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5'};
 const icon=n=>{const v=document.createElementNS('http://www.w3.org/2000/svg','svg'),p=document.createElementNS(v.namespaceURI,'path');v.setAttribute('viewBox','0 0 24 24');v.setAttribute('aria-hidden','true');p.setAttribute('d',ICON[n]);v.append(p);return v};
 const IB=(n,t,f,p={})=>{const b=el('button',{type:'button',className:'ic',onclick:f,...p},icon(n));b.dataset.tip=t;b.setAttribute('aria-label',t);return b};
 const press=(b,v)=>{b.setAttribute('aria-pressed',v);return b};
@@ -37,7 +37,8 @@ NOCLAUDE:['Claude Code bulunamadı. Kurulu olduğundan ve terminalde "claude" ko
 BADTIME:['Gelecekte bir zaman seç.','Choose a time in the future.'],NOTERM:['Terminal programı bulunamadı.','No terminal program was found.'],BADNAME:['Bir ad yaz.','Enter a name.'],NODIR:['Böyle bir klasör yok.','There is no such folder.'],
 NOAUTO:['Bu Claude Code sürümünde Auto yok. Claude Code\'u güncelle ya da başka bir izin seç.','This version of Claude Code has no Auto mode. Update Claude Code or choose another permission.'],
 NOTYET:['Uygulama henüz GitHub\'da yayınlanmadı.','The app is not published on GitHub yet.'],ICON:['Simge değiştirilemedi. Eski simge duruyor.','The icon could not be changed. The old one is still there.'],UPDATING:['Uygulama güncelleniyor. Birazdan tekrar dene.','The app is being updated. Try again in a moment.'],BADFILE:['İnen dosya eksik ya da bozuk. Hiçbir şey değişmedi, tekrar deneyebilirsin.','The download is incomplete or damaged. Nothing was changed; you can try again.'],INSTALL:['Kurulum tamamlanamadı. Eski sürüm geri kondu ve çalışıyor. GitHub\'dan indirip elle kurabilirsin.','The installation did not finish. The old version is back and works. You can download it from GitHub and install it by hand.'],SOURCE:['Bu kopya kurulu değil, kaynak klasöründen çalışıyor. Kendiliğinden güncellenemez.','This copy runs from its source folder and is not installed, so it cannot update itself.'],
-OFFLINE:['GitHub\'a ulaşılamadı. İnternet bağlantını kontrol edip tekrar dene.','Could not reach GitHub. Check your connection and try again.'],GONE:['Bu soru artık geçerli değil.','This question is no longer open.'],EMPTY:['Mesaj boş.','The message is empty.'],TOOBIG:['Mesaj çok uzun.','The message is too long.'],DENIED:['Erişim reddedildi. Pencereyi kapatıp uygulamayı yeniden aç.','Access denied. Close the window and start the app again.']};
+OFFLINE:['GitHub\'a ulaşılamadı. İnternet bağlantını kontrol edip tekrar dene.','Could not reach GitHub. Check your connection and try again.'],GONE:['Bu soru artık geçerli değil.','This question is no longer open.'],EMPTY:['Mesaj boş.','The message is empty.'],TOOBIG:['Mesaj ya da resimler çok büyük.','The message or its pictures are too large.'],TAKEN:['Claude bu mesajı az önce aldı.','Claude has just received this message.'],BADPIC:['Bu resim gönderilemiyor.','This picture cannot be sent.'],
+BIGFILE:['Dosya 300 MB\'tan büyük ve yeri bulunamadı. Yolunu elle yazabilirsin.','The file is larger than 300 MB and its place was not found. You can type its path.'],COPY:['Dosya okunamadı.','The file could not be read.'],DENIED:['Erişim reddedildi. Pencereyi kapatıp uygulamayı yeniden aç.','Access denied. Close the window and start the app again.']};
 const say=e=>{const m=e.message||String(e);if(ERR[m])return L(...ERR[m]);return /Failed to fetch|network/i.test(m)?L('Uygulamanın arka planı kapanmış. Pencereyi kapatıp yeniden aç.','The background part of the app has stopped. Close the window and start the app again.'):m};
 
 async function api(op,body={},on){
@@ -178,10 +179,11 @@ function make(id){
   p.bar=el('div',{className:'acts row'});p.msgs=el('div',{className:'msgs',tabIndex:-1});
   p.el=el('section',{className:'pane in',onpointerdown:()=>activate(id),onfocusin:()=>activate(id)},p.h,p.bar,p.msgs);p.el.dataset.id=id;
   if(p.sid){
-    p.txt=el('textarea',{className:'txt',rows:2,value:drafts.get(p.sid)||'',onkeydown(e){if(e.key==='Enter'&&!e.shiftKey&&!e.altKey&&!e.isComposing){e.preventDefault();send(p)}}});
+    p.txt=el('textarea',{className:'txt',rows:2,value:drafts.get(p.sid)||'',onkeydown(e){if(e.key==='Enter'&&!e.shiftKey&&!e.altKey&&!e.isComposing){e.preventDefault();send(p,e.ctrlKey||e.metaKey)}else recall(p,e)},onpaste(e){const F=[...e.clipboardData.files];if(F.length&&!e.clipboardData.getData('text/plain')){e.preventDefault();attach(p,F.map(f=>({f})),true)}}});
+    p.pick=el('input',{type:'file',multiple:true,hidden:true,onchange(){const F=[...p.pick.files];p.pick.value='';attach(p,F.map(f=>({f})))}});p.clip=IB('clip','',()=>p.pick.click());p.wait=el('div',{className:'wait',hidden:true});p.wait.setAttribute('role','status');p.att=el('div',{className:'row att',hidden:true});
     p.mode=el('span',{className:'row opts'});p.hint=el('span',{className:'small hint'});p.ctx=el('span',{className:'small ctx'});p.stop=el('button',{type:'button',className:'del stop',hidden:true,onclick:()=>api('stop',{id:p.sid}).catch(e=>toast(say(e)))});p.send=el('button',{className:'main send'});
     p.msgs.pane=p;p.msgs.end=true;p.msgs.onscroll=()=>{if(boxOf(p.msgs)===p.msgs.was)p.msgs.end=near(p)};sizes.observe(p.msgs);
-    p.lock=el('div',{className:'small lock row'});p.lock.setAttribute('role','status');p.box=el('div',{className:'box'},p.txt,el('div',{className:'row'},p.mode,p.hint,p.ctx,p.stop,p.send));
+    p.lock=el('div',{className:'small lock row'});p.lock.setAttribute('role','status');p.box=el('div',{className:'box'},p.wait,p.att,p.txt,el('div',{className:'row'},p.clip,p.pick,p.mode,p.hint,p.ctx,p.stop,p.send));
     p.form=el('form',{className:'comp',onsubmit(e){e.preventDefault();send(p)}},p.lock,p.box);p.el.append(p.form);
   }
   $('panes').append(p.el);P.set(id,p);return p;
@@ -189,7 +191,7 @@ function make(id){
 function destroy(id){
   const p=P.get(id);P.delete(id);memo.delete(id);if(!p)return;p.el.remove();if(!p.sid)return;sizes.unobserve(p.msgs);
   p.txt.value?drafts.set(p.sid,p.txt.value):drafts.delete(p.sid);
-  const s=S.get('new/'+p.sid);if(s&&!chats.has(p.sid)&&!p.txt.value){S.delete(s.key);setTimeout(draw)} // a new chat that was never used
+  const s=S.get('new/'+p.sid);if(s&&!chats.has(p.sid)&&!p.txt.value&&!atts.has(p.sid)){S.delete(s.key);setTimeout(draw)} // a new chat that was never used
 }
 // Weights are kept around 1 on average, so that a removed pane's place is shared by the rest.
 const even=a=>{const t=a.reduce((x,y)=>x+y.w,0)/a.length;for(const x of a)x.w=t>0?x.w/t:1};
@@ -397,7 +399,7 @@ function home(){
       L('Uygulamayı güncelleyince açık pencerelerini kapatıp simgeden yeniden aç.','After updating the app, close its windows and open it again from its icon.')]),
     el('h3',{textContent:L('Yalnız terminalde yapılabilenler','What only the terminal can do')}),
     li([L('Menü açan komutlar: /config, /resume, /mcp, /permissions, /agents, /login gibi. Buraya yazarsan menü açılmaz.','Commands that open a menu, such as /config, /resume, /mcp, /permissions, /agents and /login. Typed here, they open no menu.'),
-      L('Görsel yapıştırmak, @ ile dosya seçmek, Esc Esc ile önceki mesaja dönmek.','Pasting images, picking files with @ and going back to an earlier message with Esc Esc.'),
+      L('@ ile dosya seçmek, Esc Esc ile önceki mesaja dönmek.','Picking files with @ and going back to an earlier message with Esc Esc.'),
       L('Terminalde açık olan bir oturuma yazmak. İki taraf aynı konuşmayı karıştırmasın diye önce terminaldekini kapatman gerekir.','Writing to a session that is open in a terminal. Close it there first, so that the two do not mix up one conversation.'),
       L('Claude\'un arka planda bıraktığı işleri beklemek. Buradaki her mesaj cevabıyla birlikte biter.','Waiting for work that Claude leaves running in the background. Here, each message ends with its reply.')]),
     el('p',{className:'small',textContent:L('Bunlar için oturumu açıp terminal simgesine bas. Uzun oturumlarda her mesaj, terminalde olduğu gibi, kullanım hakkından daha çok harcar.','For these, open the session and press the terminal icon. In long sessions each message uses more of your plan, as it does in the terminal.')}));
@@ -456,30 +458,110 @@ function read(p,open){
 function composer(p){
   const s=sess(p);if(!s)return;const c=chats.get(s.id),busy=!!c,lv=live.has(s.id),i=info(s.id),lost=missing.has(cwdOf(s))&&!lv,f=folderOf(s.id),sig=JSON.stringify([i.mode,i.model,i.effort,inherit(s.id),baseOf('model',f),baseOf('effort',f),busy,tr]);p.box.hidden=lv||lost;
   const ls=[lv,lost,cwdOf(s),tr].join();if(p.ls!==ls){p.ls=ls;p.lock.replaceChildren(...(lv?[L('Bu oturum şu an bir terminalde açık. Orada kapatınca buradan yazabilirsin.','This session is open in a terminal. Once it is closed there, you can write here.')]:lost?[el('span',{className:'grow',textContent:L('Proje klasörü yerinde yok: ','The project folder is not there: ')+cwdOf(s)}),B(L('Yeni yerini göster','Show where it is now'),()=>relocate(sess(p)),{className:'main'})]:[]))}
-  p.txt.placeholder=L('Bu oturuma mesaj yaz','Write a message to this session');p.txt.setAttribute('aria-label',p.txt.placeholder);p.hint.textContent=L('Enter gönderir, Shift+Enter satır ekler','Enter sends, Shift+Enter adds a line');p.send.textContent=L('Gönder','Send');p.stop.textContent=L('Durdur','Stop');
+  const on=busy||!!p.sending;p.txt.placeholder=on?L('Claude çalışıyor. Enter sıraya ekler, Ctrl+Enter şimdi gönderir.','Claude is working. Enter adds to the queue, Ctrl+Enter sends now.'):L('Bu oturuma mesaj yaz','Write a message to this session');p.txt.setAttribute('aria-label',L('Bu oturuma mesaj yaz','Write a message to this session'));
+  p.hint.textContent=on?L('Şimdi göndermek için Ctrl+Enter','Ctrl+Enter to send now'):L('Enter gönderir, Shift+Enter satır ekler','Enter sends, Shift+Enter adds a line');p.send.textContent=on?L('Sıraya ekle','Queue'):L('Gönder','Send');
+  if(on)p.send.dataset.tip=L('Cevap bitince gönderilir. Şimdi göndermek için Ctrl+Enter.','Sent when the reply is done. Ctrl+Enter to send now.');else delete p.send.dataset.tip;p.clip.dataset.tip=L('Dosya ya da resim ekle','Add files or pictures');p.clip.setAttribute('aria-label',p.clip.dataset.tip);waits(p,s);chips(p);p.stop.textContent=L('Durdur','Stop');
   p.ctx.hidden=!s.tok;if(s.tok){p.ctx.textContent=L(`Bağlam %${Math.round(100*s.tok/room(s))}`,`Context ${Math.round(100*s.tok/room(s))}%`);p.ctx.dataset.tip=ctxText(s)+(s.model?' · '+s.model:'')}
-  p.txt.disabled=busy||!!p.sending;p.send.disabled=!!p.sending;p.send.hidden=busy;p.stop.hidden=!busy;
+  p.el.dataset.b=on?1:'';p.stop.hidden=!busy;
   if(p.ms!==sig){p.ms=sig;const e=modeSelect(i.mode,inherit(s.id),v=>link({do:'chat-set',sid:s.id,mode:v})),md=i.model||f?.model||set.model,ef=i.effort||f?.effort||set.effort;e.disabled=busy;
     const b=B([optName('model',md)||L('Model','Model'),optName('effort',ef)].filter(Boolean).join(' · '),()=>menu(b,[...['model','effort'].map(k=>el('label',{className:'mo'},LBL(k),optSelect(k,info(s.id)[k],baseOf(k,folderOf(s.id)),v=>chatSet(s,{[k]:v}))))]),{className:'mdl',disabled:busy});b.dataset.tip=L('Model ve düşünme düzeyi','Model and thinking effort');b.setAttribute('aria-haspopup','menu');p.mode.replaceChildren(e,b)}
 }
 const near=p=>p.msgs.scrollHeight-p.msgs.scrollTop-p.msgs.clientHeight<120;
 const fromPeer=m=>el('article',{className:'m p'},el('header',{},el('b',{textContent:m.from}),' '+(m.kind==='reply'?L('cevap verdi','answered'):L('bu sohbetten istedi','asked this chat'))+(m.ts?' · '+day(m.ts):'')),md(m.t));
-async function send(p){
-  const s=sess(p),text=p.txt.value.trim();if(!s||!text||p.sending||chats.has(s.id))return;
-  allowNotes();p.sending=true;composer(p);notes.delete(s.id);
-  const free=()=>{if(p.sending){p.sending=false;composer(p)}}; // normally the start of the turn does this
-  try{await api('chat',{...ref(s),text});drafts.delete(s.id);p.txt.value='';p.only=false;setTimeout(free,5000)}
-  catch(e){free();notes.set(s.id,say(e));if(/^(LIVE|NOFILE)$/.test(e.message))rescan();fresh(p,true)}
+// While Claude works, a message waits for the end of the reply; with `now` Claude sees it after the step it is at.
+async function send(p,now){
+  const s=sess(p),text=p.txt.value.trim(),pics=atts.get(p.sid)||[];if(!s||p.box.hidden)return;
+  if(p.adding)return toast(L('Dosyalar ekleniyor. Birazdan tekrar dene.','The files are being added. Try again in a moment.'));
+  if(!text&&!pics.length){const x=now&&nextOf(s.id).find(x=>!x.now);if(x)nextDo(p,x,x.held?'send':'now');return}
+  const busy=chats.has(s.id)||p.sending;if(!busy){askNotes();p.sending=true}notes.delete(s.id);
+  const free=()=>{if(!busy&&p.sending){p.sending=false;composer(p)}}; // normally the start of the turn does this
+  p.txt.value='';p.hist=null;drafts.delete(s.id);atts.delete(s.id);if(text)wrote.set(s.id,[...(wrote.get(s.id)||[]),text]);composer(p);
+  try{await api('chat',{...ref(s),text,now:!!now,images:pics.map(({type,data})=>({type,data}))});if(!busy){p.only=false;setTimeout(free,5000)}}
+  catch(e){free();fill(p,text,pics);notes.set(s.id,say(e));if(/^(LIVE|NOFILE)$/.test(e.message))rescan();fresh(P.get(p.id)||p,true)}
+}
+// Puts a text back into the box, in front of what was typed meanwhile.
+function fill(p,text,pics=[]){
+  const q=P.get(p.id),old=q?q.txt.value:drafts.get(p.sid)||'',v=text+(text&&old?'\n':'')+old;if(pics.length)atts.set(p.sid,[...pics,...(atts.get(p.sid)||[])]);
+  if(q){q.txt.value=v;composer(q)}else drafts.set(p.sid,v);
+}
+const atts=new Map(),wrote=new Map(),nextOf=id=>(H.next||[]).filter(x=>x.sid===id); // pictures that go with the next message; what was sent from this page
+function nextDo(p,x,what){
+  return api('next',{do:what,id:p.sid,qid:x.qid},m=>{if(what==='take'){fill(p,m.text,m.images.map(i=>({...i,name:''})));P.get(p.id)?.txt.focus()}}).then(()=>{if(what==='now'&&x.text.startsWith('/'))toast(L('Komutlar iş sürerken iletilemez. Cevap bitince gidecek.','Commands cannot be sent while Claude works. It goes when the reply is done.'))}).catch(e=>toast(say(e)));
+}
+// The messages that wait above the box.
+function waits(p,s){
+  const A=nextOf(s.id),sig=JSON.stringify([A,tr]);if(p.ws===sig)return;p.ws=sig;p.wait.hidden=!A.length;
+  p.wait.replaceChildren(...A.map(x=>{
+    const what=x.now?L('Gönderildi. Claude bu adımı bitirince görecek.','Sent. Claude sees it when this step is done.'):x.held?x.err?say(new Error(x.err)):L('Bekliyor. Cevap yarıda kaldığı için gönderilmedi.','Waiting. Not sent, because the reply did not finish.'):L('Sırada. Cevap bitince gönderilecek.','In line. Sent when the reply is done.');
+    return el('div',{className:'wi'},el('div',{className:'grow'},el('div',{className:'wt',textContent:(x.text||'')+(x.n?(x.text?' · ':'')+L(`${x.n} resim`,`${x.n} ${x.n>1?'pictures':'picture'}`):'')}),el('div',{className:'small',textContent:what})),
+      x.now?null:B(x.held?L('Gönder','Send'):L('Şimdi gönder','Send now'),()=>nextDo(p,x,x.held?'send':'now')),IB('pen',L('Kutuya geri al','Back into the box'),()=>nextDo(p,x,'take')),IB('close',L('Vazgeç, gönderme','Do not send'),()=>nextDo(p,x,'del')));
+  }));
+}
+function chips(p){
+  const A=atts.get(p.sid)||[];p.att.hidden=!A.length&&!p.adding;
+  p.att.replaceChildren(...A.map(a=>{const t=L('Resmi çıkar: ','Remove the picture: ')+(a.name||''),b=el('span',{className:'pic'},el('img',{src:`data:${a.type};base64,${a.data}`,alt:a.name||L('Resim','Picture')}),IB('close',t,()=>{
+    atts.set(p.sid,A.filter(x=>x!==a));if(!atts.get(p.sid).length)atts.delete(p.sid);if(a.path)p.txt.value=p.txt.value.replace(quote(a.path),'').replace(/ {2,}/g,' ');hint();chips(p);p.txt.focus()}));return b}),
+    ...(p.adding?[el('span',{className:'small',textContent:L('Dosyalar ekleniyor…','Adding the files…')})]:[]));
+}
+const quote=f=>/\s/.test(f)?`"${f}"`:f;
+// A picture is sent along with the message, so it is made no larger than Claude can use.
+async function picture(f){
+  if(!/^image\//.test(f.type))return null;let b;try{b=await createImageBitmap(f)}catch{return null}
+  const read=x=>new Promise((ok,no)=>{const r=new FileReader;r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(x)}),k=Math.min(1,2000/Math.max(b.width,b.height));
+  if(k===1&&f.size<3e6&&/^image\/(png|jpeg|gif|webp)$/.test(f.type))return{type:f.type,data:await read(f)};
+  const v=el('canvas',{width:Math.max(1,Math.round(b.width*k)),height:Math.max(1,Math.round(b.height*k))}),c=v.getContext('2d');c.imageSmoothingQuality='high';c.drawImage(b,0,0,v.width,v.height);
+  for(const [t,q] of [['image/png'],['image/jpeg',.9],['image/jpeg',.7]]){if(t==='image/jpeg'){c.globalCompositeOperation='destination-over';c.fillStyle='#fff';c.fillRect(0,0,v.width,v.height)}const x=await new Promise(ok=>v.toBlob(ok,t,q));if(x&&x.size<3e6)return{type:t,data:await read(x)}}return null;
+}
+// items: [{f: File, dir}]. The path of each file goes into the text; pictures also go along with the message.
+async function attach(p,items,pasted){
+  const s=sess(p);if(!s||!items.length)return;p.adding=(p.adding||0)+1;chips(p);const bad=[];
+  try{
+    let paths=[];await api('locate',{id:s.id,cwd:cwdOf(s),files:items.map(({f,dir})=>({name:f.name,size:f.size,mtime:f.lastModified,dir:!!dir}))},m=>paths=m.paths);
+    for(const [i,{f,dir}] of items.entries()){
+      let path=paths[i];
+      if(dir){if(!path)bad.push(f.name+': '+L('klasörün yeri bulunamadı, yolunu elle yaz','its place was not found, type its path'));}
+      const pic=dir?null:await picture(f);
+      // A picture from the clipboard is no file. Anything else that was not found is copied into the folder of the app.
+      if(!path&&!dir&&!(pasted&&pic))try{const r=await fetch(`/upload?id=${s.id}&name=${encodeURIComponent(f.name)}`,{method:'POST',headers:{'x-token':TOKEN},body:f});if(!r.ok)throw new Error(await r.text());path=(await r.json()).path}catch(e){bad.push(f.name+': '+(ERR[e.message]?say(e):L(...ERR.COPY)))}
+      if(pic){if((atts.get(p.sid)||[]).length<20)atts.set(p.sid,[...(atts.get(p.sid)||[]),{...pic,name:f.name,path}]);else bad.push(f.name+': '+L('bir mesaja en çok 20 resim','at most 20 pictures in a message'))}
+      if(path){const q=P.get(p.id);if(q){const t=q.txt,a=t.selectionStart,v=t.value;t.setRangeText((a&&!/\s/.test(v[a-1])?' ':'')+quote(path)+' ',a,t.selectionEnd,'end')}else drafts.set(p.sid,(drafts.get(p.sid)||'')+quote(path)+' ')}
+    }
+  }catch(e){bad.push(say(e))}
+  p.adding--;const q=P.get(p.id);if(q){if(q!==p)q.adding=0;chips(q);q.txt.focus()}if(bad.length)toast(bad.join('\n'),12000);
+}
+// Files dragged in from outside. Without this the browser would leave the page and open the file.
+{const files=e=>!drag&&e.dataTransfer?.types.includes('Files'),at=e=>{const x=e.target.closest?.('.pane'),p=x&&P.get(x.dataset.id);return p?.sid&&!p.box.hidden&&!$('dlg').open&&!$('tour').open?p:null};let lit=null;const light=p=>{if(lit===p)return;lit?.el.classList.remove('filed');lit=p;p?.el.classList.add('filed')};
+addEventListener('dragover',e=>{if(!files(e))return;e.preventDefault();const p=at(e);e.dataTransfer.dropEffect=p?'copy':'none';light(p)});addEventListener('dragleave',e=>{if(!e.relatedTarget)light(null)});
+addEventListener('drop',e=>{if(!files(e))return;e.preventDefault();light(null);const p=at(e);if(p){activate(p.id);attach(p,[...e.dataTransfer.items].filter(i=>i.kind==='file').map(i=>({f:i.getAsFile(),dir:!!i.webkitGetAsEntry?.()?.isDirectory})).filter(x=>x.f))}})}
+// The arrow keys go through the user's own earlier messages of this chat, as in the terminal.
+function recall(p,e){
+  const up=e.key==='ArrowUp';if(!up&&e.key!=='ArrowDown'||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing)return;
+  const t=p.txt,h=p.hist,at=t.selectionStart,put=v=>{t.value=v;t.setSelectionRange(v.length,v.length);t.scrollTop=1e6};
+  if(h&&t.value===h.list[h.i]&&(at===t.value.length||!at)){e.preventDefault();const i=h.i+(up?1:-1);if(i<0){p.hist=null;put(h.draft)}else if(i<h.list.length){h.i=i;put(h.list[i])}return}
+  if(!up||at!==t.selectionEnd||t.value.slice(0,at).includes('\n'))return;
+  const go=()=>{const s=sess(p),list=s?[...new Set([...s.msgs.filter(m=>m.r==='u').map(m=>m.t.replace(/\n?\[image\]$/,'').trim()),...(wrote.get(s.id)||[])].filter(Boolean).reverse())]:[];if(!list.length)return;p.hist={list,i:0,draft:t.value};put(list[0])};
+  if(!at){e.preventDefault();go()}else{const v=t.value;setTimeout(()=>{if(t.value===v&&t.selectionStart===at)go()})} // first to the line above, if a long line is wrapped
 }
 
 // ---- telling the user ----
-const allowNotes=()=>{if((set.notify||set.doneNotify)&&'Notification'in window&&Notification.permission==='default')Notification.requestPermission().catch(()=>{})};
+// Notifications of the system. The app explains first; only then does the browser ask its own, less clear question.
+const noteState=()=>'Notification'in window?Notification.permission:'none',mayNote=()=>set.perm!=='off'&&noteState()==='granted';
+function allowNotes(){
+  set.perm='on';save();const k=noteState(),later=L('Tarayıcı izin vermedi. Uygulamayı kapatıp yeniden açınca izin verilmiş olacak.','The browser did not allow it. Close the app and open it again; then it will be allowed.');
+  if(k==='granted')return Promise.resolve();if(k!=='default'){toast(later,9000);return Promise.resolve()}
+  toast(L(`Tarayıcı şimdi "${location.origin} bildirimleri göster" diye soracak. Bu adres bu uygulamanın kendisi. "İzin ver"e bas.`,`The browser now asks whether ${location.origin} may show notifications. That address is this app itself. Choose "Allow".`),30000);
+  return Notification.requestPermission().then(r=>r==='granted'?toast(L('Bildirimler açık. Ayarlar\'dan kapatabilirsin.','Notifications are on. You can turn them off in the settings.')):toast(later,9000)).catch(()=>{});
+}
+function askNotes(){
+  if(!(set.notify||set.doneNotify)||set.perm||noteState()!=='default')return;
+  toast(el('span',{textContent:L('Claude işini bitirince ya da iznini isteyince, başka bir programdayken de Windows bildirimi göstereyim mi?','When Claude is done or needs your permission, shall I show a system notification, also while you use another program?').replace('Windows ',/^Win/.test(navigator.platform)?'Windows ':'')}),60000,B(L('Evet, göster','Yes, show them'),allowNotes),B(L('Hayır','No'),()=>{set.perm='off';save();toast(L('Tamam. İstersen Ayarlar\'daki Haber verme bölümünden açarsın.','All right. You can turn them on under Notices in the settings.'))}));
+}
 let audio;function beep(){
   try{audio||=new AudioContext();audio.resume();const t=audio.currentTime+.02;for(const [i,f] of [[0,660],[1,880]]){const o=audio.createOscillator(),g=audio.createGain(),a=t+i*.16;o.frequency.value=f;g.gain.setValueAtTime(0,a);g.gain.linearRampToValueAtTime(.12,a+.02);g.gain.exponentialRampToValueAtTime(.001,a+.3);o.connect(g).connect(audio.destination);o.start(a);o.stop(a+.32)}}catch{}
 }
 function tell(id,what,kind){
   if(kind==='done'?set.doneSound:set.sound)beep();if(!(kind==='done'?set.doneNotify:set.notify))return;const open=()=>{window.focus();$('toast').hidden=true;openPane('c:'+id,{beside:true})};
-  if('Notification'in window&&Notification.permission==='granted'){try{const n=new Notification(nameOf(id),{body:what,tag:id,icon:FAV.href,silent:true});n.onclick=()=>{n.close();open()};return}catch{}}
+  if(mayNote()){try{const n=new Notification(nameOf(id),{body:what,tag:id,icon:FAV.href,silent:true});n.onclick=()=>{n.close();open()};return}catch{}}
   toast(el('span',{textContent:nameOf(id)+': '+what}),20000,B(L('Göster','Show'),open));$('toast').dataset.chat=id;
 }
 const rescan=async()=>{while(scanning)await scanning;await scan()};
@@ -502,6 +584,9 @@ function turn(m,replay){
   else if(m.t==='hx'){if(!c.th)return;c.th.txt+=m.x;if(c.th.e.tagName!=='DETAILS'){const e=thinkRow(c.th.txt);c.th.e.replaceWith(e);c.th.e=e}else{c.th.e.querySelector('.tb').textContent=c.th.txt;c.th.e.querySelector('summary span').textContent=c.th.txt.trim().split('\n')[0].slice(0,140)}}
   else if(m.t==='sub'){const r=c.rows.get(m.id);if(r){r.x.subs=(r.x.subs||0)+1;r.upd()}}
   else if(m.t==='res'){const r=c.rows.get(m.id);if(r){Object.assign(r.x,{out:m.out,err:m.err,patch:m.patch,url:m.url,busy:false},m.cut?{cut:true}:{});stick(c,r.upd)}}
+  else if(m.t==='took'){ // a message of the user that Claude has just read; what follows belongs under it
+    if(c.raf){cancelAnimationFrame(c.raf);paint(c)}c.raw='';c.part=c.th=null;c.body=el('div');stick(c,()=>c.box.append(el('article',{className:'m u'},head('u',m.ts),plain(m.text)),el('article',{className:'m a'},head('a',m.ts),c.body,c.tl)));
+  }
   else if(m.t==='compact')add(cutLine(m));
   else if(m.t==='tool'){c.th=null;if(m.id){const r=toolRow({id:m.id,name:m.name,input:m.input,busy:true},c.src);c.rows.set(m.id,r);add(r)}c.used[m.name]=(c.used[m.name]||0)+1;stick(c,()=>c.tl.textContent=L('Çalışıyor: ','Working: ')+tools(c.used))}
   else if(m.t==='ask'){const e=question({id},m);e.tool=m.tool;c.asks.set(m.rid,e);stick(c,()=>c.box.append(e));upd();if(!replay&&!watching(id))tell(id,m.tool==='AskUserQuestion'?L('Claude sana bir soru soruyor.','Claude has a question for you.'):L('Claude senden izin bekliyor.','Claude is waiting for your permission.'));else if(p)e.querySelector('button.main')?.scrollIntoView({block:'nearest'})}
@@ -528,7 +613,7 @@ function events(){
     else if(m.t==='plan'){plans=m.items;flow();attention();if($('dlg').open&&$('dlg').dataset.k==='plan')planList()}
     else if(m.t==='over'){if(!watching(m.sid))tell(m.sid,m.err?L('Bir hatayla durdu.','It stopped with an error.'):L('İş bitti.','The work is done.'),'done')}
     else if(m.t==='remind'){rings.push(m.item);flow();if(set.sound)beep();const x=m.item;if(closed)toast(L('Hatırlatma: ','Reminder: ')+x.text,20000);
-      if(set.notify&&'Notification'in window&&Notification.permission==='granted')try{const n=new Notification(L('Hatırlatma','Reminder'),{body:x.text,tag:x.id,icon:FAV.href,silent:true});n.onclick=()=>{n.close();window.focus();if(x.sid)openPane('c:'+x.sid,{beside:true})}}catch{}}
+      if(set.notify&&mayNote())try{const n=new Notification(L('Hatırlatma','Reminder'),{body:x.text,tag:x.id,icon:FAV.href,silent:true});n.onclick=()=>{n.close();window.focus();if(x.sid)openPane('c:'+x.sid,{beside:true})}}catch{}}
     else if(m.t==='missed'){if(set.sound)beep();toast(L('Görev çalışmadı: ','A task did not run: ')+m.item.text.slice(0,100)+(m.e!=='LATE'?' ('+say(m.e)+')':''),12000)}
     else if(m.t==='live'){const n=new Set(m.ids),gone=[...live].some(x=>!n.has(x));live=n;if($('app').hidden)return;if(gone)rescan();else{draw();for(const p of P.values())fresh(p)}}
     else turn(m);
@@ -679,7 +764,7 @@ async function detail(s){
 // ---- keyboard ----
 // Alt alone, never Ctrl+Alt: on many keyboards that is AltGr and writes characters.
 const cur=f=>()=>{if(act&&P.has(act))f(act)},ARROW={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'top',ArrowDown:'bottom'};
-const focusPane=id=>{if(!id)return;if(big)big=id;activate(id);layout();const p=P.get(id);(p.sid&&!p.txt.disabled&&!p.box.hidden?p.txt:p.msgs).focus({preventScroll:true})};
+const focusPane=id=>{if(!id)return;if(big)big=id;activate(id);layout();const p=P.get(id);(p.sid&&!p.box.hidden?p.txt:p.msgs).focus({preventScroll:true})};
 const KEYS={KeyN:()=>newChat(),KeyS:cur(id=>split(id,'right')),'+KeyS':cur(id=>split(id,'bottom')),KeyG:()=>grid(),Digit0:()=>reset(),Enter:cur(id=>maximise(id)),KeyM:cur(id=>minimise(id)),KeyW:cur(id=>closePane(id)),KeyL:()=>{closed=!closed;sideBar()},KeyH:()=>planList(),KeyK:()=>keysHelp(),KeyO:cur(id=>{const s=id.startsWith('c:')&&sess(P.get(id));if(s)chatMenu(s,P.get(id).h.querySelector('.ic')||P.get(id).h)})};
 document.addEventListener('keydown',e=>{
   if($('app').hidden||$('dlg').open||$('tour').open||e.ctrlKey||e.metaKey||!e.altKey||e.isComposing)return;let f=KEYS[(e.shiftKey?'+':'')+e.code];
@@ -687,7 +772,7 @@ document.addEventListener('keydown',e=>{
   if(f){e.preventDefault();e.stopPropagation();f()}
 },true);
 function keysHelp(){
-  const K=[['Alt+N',L('Yeni sohbet','New chat')],['Ctrl+F',L('Sohbetlerde ara','Search the chats')],[L('Alt+oklar','Alt+arrows'),L('Yandaki pencereye geç','Go to the next window on that side')],['Alt+1 … 9',L('O sıradaki pencereye geç','Go to that window by number')],[L('Alt+Shift+oklar','Alt+Shift+arrows'),L('Pencereyi taşı','Move the window')],['Alt+S / Alt+Shift+S',L('Sağa / aşağı böl','Split to the right / below')],['Alt+G',L('Dörde böl','Four windows')],['Alt+0',L('Düzeni sıfırla','Reset the layout')],['Alt+Enter',L('Tam boy yap ya da eski boyuna döndür','Maximise or restore')],['Alt+M',L('Küçült','Minimise')],['Alt+W',L('Pencereyi kapat','Close the window')],['Alt+L',L('Sol listeyi aç ya da kapat','Show or hide the list')],['Alt+H',L('Hatırlatıcılar ve görevler','Reminders and tasks')],['Alt+O',L('Sohbetin menüsü (listede sağ tık)','Menu of the chat (right-click in the list)')],['Alt+K',L('Bu liste','This list')]];
+  const K=[['Alt+N',L('Yeni sohbet','New chat')],['Ctrl+F',L('Sohbetlerde ara','Search the chats')],[L('Alt+oklar','Alt+arrows'),L('Yandaki pencereye geç','Go to the next window on that side')],['Alt+1 … 9',L('O sıradaki pencereye geç','Go to that window by number')],[L('Alt+Shift+oklar','Alt+Shift+arrows'),L('Pencereyi taşı','Move the window')],['Alt+S / Alt+Shift+S',L('Sağa / aşağı böl','Split to the right / below')],['Alt+G',L('Dörde böl','Four windows')],['Alt+0',L('Düzeni sıfırla','Reset the layout')],['Alt+Enter',L('Tam boy yap ya da eski boyuna döndür','Maximise or restore')],['Alt+M',L('Küçült','Minimise')],['Alt+W',L('Pencereyi kapat','Close the window')],['Alt+L',L('Sol listeyi aç ya da kapat','Show or hide the list')],['Alt+H',L('Hatırlatıcılar ve görevler','Reminders and tasks')],['Alt+O',L('Sohbetin menüsü (listede sağ tık)','Menu of the chat (right-click in the list)')],['Enter / Ctrl+Enter',L('Claude çalışırken: sıraya ekle / şimdi gönder','While Claude works: queue / send now')],['↑ / ↓',L('Mesaj kutusunda eski mesajların','Your earlier messages, in the message box')],['Alt+K',L('Bu liste','This list')]];
   dialog(L('Klavye kısayolları','Keyboard shortcuts'),[el('dl',{className:'keys'},...K.flatMap(([k,t])=>[el('dt',{},el('kbd',{textContent:k.replace(/Alt/g,/^Mac/.test(navigator.platform)?'⌥':'Alt')})),el('dd',{textContent:t})]))],[],L('Kapat','Close'));
 }
 
@@ -695,7 +780,7 @@ function keysHelp(){
 function hub(h){
   const k=()=>JSON.stringify([H.folders,H.chats,H.pairs,H.waiting.map(w=>w.to),H.limit],(n,v)=>n==='seen'?undefined:v),was=k();H=h;if($('app').hidden)return;
   flow();if(was!==k()){prune();draw();for(const p of P.values())fresh(p)}else attention();
-  for(const p of P.values())if(p.fid)feed(p);
+  for(const p of P.values())if(p.fid)feed(p);else if(p.sid)composer(p);
 }
 const WHY={terminal:['terminalde açık, kapanınca iletilecek','open in a terminal, sent once it is closed'],busy:['sohbet meşgul, sırada','the chat is busy, in line'],folder:['aynı klasördeki işin bitmesini bekliyor','waits for work in the same project folder'],others:['diğer cevapları bekliyor','waits for the other answers'],limit:['sınır nedeniyle durdu','stopped at the limit'],gone:['sohbet bulunamadı','the chat was not found']};
 function flow(){
@@ -844,7 +929,7 @@ const COLORS=[['#5f7688','Çelik','Steel'],['#2f6fd6','Mavi','Blue'],['#0f8a8a',
 // Fonts that are already on this computer; nothing is downloaded. A font is there if it changes the width of a sample.
 const FONTS=(()=>{const c=document.createElement('canvas').getContext('2d'),w=f=>{c.font='72px '+f;return c.measureText('mmMWlli0Oğş@').width},m=w('monospace'),t=w('serif');
   return['Segoe UI','Calibri','Arial','Verdana','Tahoma','Trebuchet MS','Georgia','Cambria','Times New Roman','Comic Sans MS','Cascadia Mono','Consolas','Helvetica Neue','Avenir Next','Menlo','Ubuntu','Cantarell','Noto Sans','DejaVu Sans'].filter(f=>w(`"${f}",monospace`)!==m&&w(`"${f}",serif`)!==t)})();
-const look=()=>{R.dataset.theme=set.theme;R.style.setProperty('--c',set.color);R.style.setProperty('--fs',set.size+'px');R.style.setProperty('--ff',set.font?`"${set.font}",system-ui,sans-serif`:'inherit')};
+const look=()=>{R.dataset.theme=set.theme;R.style.setProperty('--c',set.color);R.style.setProperty('--fs',set.size+'px');R.style.setProperty('--ff',set.font?`"${set.font}",system-ui,sans-serif`:'inherit');R.style.setProperty('--rows',set.rows);R.setAttribute('spellcheck',set.spell!=='off')};
 let sv;const save=()=>{look();clearTimeout(sv);sv=setTimeout(()=>api('settings',set).catch(e=>toast(L('Ayar kaydedilemedi: ','Could not save the setting: ')+say(e))),200)};
 function prefs(){
   const seg=(k,o)=>el('div',{className:'row seg'},...o.map(([v,t])=>press(B(t,()=>{set[k]=v;save();if(k==='lang'){setLang();texts();draw();layout();for(const p of P.values())fresh(p);flow()}prefs()},{id:k+'-'+v}),set[k]===v)));
@@ -852,7 +937,10 @@ function prefs(){
   const redo=()=>{save();draw();for(const p of P.values())fresh(p)},size=el('input',{type:'range',id:'size',min:12,max:24,step:1,value:set.size,oninput(){set.size=+size.value;px.textContent=set.size;save()}}),px=el('b',{className:'px',textContent:set.size});size.setAttribute('aria-label',L('Yazı boyutu','Text size'));
   const font=pick1([['',L('Uygulamanın yazı tipi','The app\'s own font')],...FONTS.map(f=>[f,f])],set.font,L('Yazı tipi','Font'));font.onchange=()=>{set.font=font.value;save()};
   const comp=pick1([...[1e5,2e5,3e5,4e5,6e5,8e5,1e6].map(n=>[n,kilo(n)+' token'+(n===4e5?L(' (varsayılan)',' (default)'):'')]),[0,own0()]],set.compact,L('Bağlam kaç token olunca özetlensin?','At how many tokens should the context be summed up?'));comp.onchange=()=>{set.compact=+comp.value;redo()};
-  const blocked='Notification'in window&&Notification.permission==='denied'?L('Tarayıcı bildirimleri engelli, o yüzden uyarı yalnız bu pencerede görünür.','Browser notifications are blocked, so the notice only appears in this window.'):'',two=(a,b)=>[tick(L('Ses çal','Play a sound'),set[a],v=>{set[a]=v;save();if(v)beep()}),tick(L('Bildirim göster','Show a notification'),set[b],v=>{set[b]=v;save();if(v)allowNotes()},blocked)];
+  const ns=noteState(),can=mayNote(),want=set.perm==='on'||can,blocked=can?'':L('Bildirim izni kapalı, o yüzden uyarı yalnız bu pencerede görünür.','Notifications are not allowed, so the notice only appears in this window.');
+  const perm=set1(L('Bildirim izni','Permission for notifications'),el('div',{className:'row seg'},press(B(L('Açık','On'),()=>allowNotes().then(()=>{if($('dlg').dataset.k==='prefs')prefs()}),{id:'perm-on'}),want),press(B(L('Kapalı','Off'),()=>{set.perm='off';save();prefs()},{id:'perm-off'}),!want),can?B(L('Dene','Try it'),()=>{try{new Notification(L('Oturum Yöneticisi','Session Manager'),{body:L('Bildirimler böyle görünür.','This is what notifications look like.'),icon:FAV.href,silent:true})}catch{}}):null),
+    el('div',{className:'small',textContent:can?L('Başka bir programdayken de haber alırsın. Bir şey görmüyorsan Windows\'un bildirim ayarlarına ve Rahatsız Etme\'ye bak.','You are told while you use another program too. If you see nothing, look at the notification settings of your system.'):want&&ns==='denied'?L('Tarayıcı daha önce engellemiş. Uygulamayı kapatıp yeniden açınca izin verilmiş olacak.','The browser blocked them before. Close the app and open it again; then they are allowed.'):want?L('Tarayıcının sorusuna henüz cevap verilmedi.','The question of the browser has not been answered yet.'):L('Uyarılar yalnız bu pencerede görünür. Açarsan tarayıcı bir kez izin sorabilir; sorduğu adres bu uygulamanın kendisidir.','Notices only appear in this window. If you turn them on, the browser may ask once; the address it names is this app itself.')}));
+  const two=(a,b)=>[tick(L('Ses çal','Play a sound'),set[a],v=>{set[a]=v;save();if(v)beep()}),tick(L('Bildirim göster','Show a notification'),set[b],v=>{set[b]=v;save();if(v&&set.perm!=='off'&&noteState()==='default')allowNotes()},blocked)];
   const f=document.activeElement?.id,y=$('dlg').dataset.k==='prefs'?$('dlg').scrollTop:0,h3=t=>el('h3',{textContent:t});
   dialog(L('Ayarlar','Settings'),[
     h3(L('Görünüm','Look')),set1(L('Tema','Theme'),seg('theme',[['system',L('Sistem','System')],['light',L('Açık','Light')],['dark',L('Koyu','Dark')]])),
@@ -860,14 +948,16 @@ function prefs(){
     set1(L('Uygulamanın simgesi','Icon of the app'),el('div',{className:'row'},el('img',{src:FAV.href,alt:'',className:'icn'}),B(L('Simgeyi değiştir','Change the icon'),iconPick))),
     set1(L('Sohbet yazısı','Text of the chats'),font,el('div',{className:'row nw'},el('span',{textContent:'A',style:'font-size:12px'}),size,el('span',{textContent:'A',style:'font-size:22px'}),px)),
     set1(L('Dil','Language'),seg('lang',[['auto',L('Otomatik','Automatic')],['tr','Türkçe'],['en','English']])),
+    set1(L('Yazım denetimi','Spelling check'),seg('spell',[['auto',L('Uygulamanın dili','Language of the app')],['tr','Türkçe'],['en','English'],['both',L('İkisi birden','Both')],['off',L('Kapalı','Off')]]),el('div',{className:'small',textContent:L('Dil değişikliği, uygulamayı kapatıp yeniden açınca geçerli olur.','A change of language takes effect when you close the app and open it again.')})),
+    set1(L('Mesaj kutusu en çok kaç satır büyüsün?','How many lines may the message box grow to?'),seg('rows',[3,5,8,12].map(n=>[n,String(n)]))),
     set1(L('Uygulama açılınca','When the app opens'),seg('open',[['last',L('Son pencereler','Last windows')],['home',L('Ana sayfa','Home')],['empty',L('Boş ekran','Empty screen')],['new',L('Yeni sohbet','New chat')]])),
     h3(L('Sohbetler','Chats')),el('div',{className:'set'},el('b',{textContent:L('Yeni sohbet nasıl başlasın?','How should a new chat start?')}),modeSelect(set.start,null,v=>{set.start=v;save();for(const p of P.values())fresh(p)},L('Yeni sohbet nasıl başlasın?','How should a new chat start?')),
       el('div',{className:'small',textContent:L('Kendi izni ya da klasör izni seçilmemiş bütün sohbetler bununla çalışır. Auto: Claude sıradan işleri sormadan yapar, riskli gördüğünü durdurur ya da sana sorar.','Every chat without a permission of its own or of its folder works with this. Auto: Claude does routine work without asking, and stops or asks you when something looks risky.')})),
     el('div',{className:'two'},...['model','effort'].map(k=>set1(LBL(k),optSelect(k,set[k],own0(),v=>{set[k]=v;redo()})))),
     set1(L('Bağlam kaç token olunca özetlensin?','At how many tokens should the context be summed up?'),comp,el('div',{className:'small',textContent:L('Sınıra gelince Claude Code eski konuşmayı kendiliğinden özetler (autocompact). Yüksek sınırda daha çok şey hatırlar ama her mesaj kotandan daha çok harcar. 200 binden büyük sınırlar yalnız bağlamı o kadar büyük modellerde işe yarar. Terminaldeki oturumları etkilemez.','At the limit Claude Code sums up the older conversation by itself (autocompact). With a high limit it remembers more, but every message uses more of your plan. Limits above 200k only matter for models with a context that large. It does not affect sessions in a terminal.')})),
-    h3(L('Haber verme','Notices')),set1(L('Claude izin isteyince','When Claude needs your permission'),...two('sound','notify')),set1(L('İş bitince','When the work is done'),...two('doneSound','doneNotify')),
+    h3(L('Haber verme','Notices')),perm,set1(L('Claude izin isteyince','When Claude needs your permission'),...two('sound','notify')),set1(L('İş bitince','When the work is done'),...two('doneSound','doneNotify')),
     set1(L('Pencereyi kapatınca','When you close the window'),tick(L('Çalışan sohbet varsa sor','Ask if chats are still working'),set.leave,v=>{set.leave=v;save()},L('Sohbetler arka planda sürer. Küçük bir pencere devam mı etsin, dursun mu diye sorar.','The chats go on in the background. A small window asks whether to keep them working or stop them.'))),
-    h3(L('Yardım','Help')),el('div',{className:'row'},B(L('Klavye kısayolları','Keyboard shortcuts'),keysHelp),B(L('Tanıtımı aç','Open the tour'),()=>{$('dlg').close();tour()})),
+    h3(L('Yardım','Help')),el('div',{className:'row'},B(L('Klavye kısayolları','Keyboard shortcuts'),keysHelp),B(L('Tanıtımı aç','Open the tour'),()=>{$('dlg').close();tour()}),B(L('Yenilikler','What\'s new'),()=>news(true))),
     set1(L('Bize ulaşın','Contact us'),el('div',{className:'small',textContent:L('Soru, hata ya da öneri için: ','For questions, problems or ideas: ')+BOOT.mail}),el('div',{className:'row'},B(L('E-posta yaz','Write an e-mail'),()=>api('mail').catch(e=>toast(say(e)))),B(L('Adresi kopyala','Copy the address'),()=>copy(BOOT.mail,L('Adres kopyalandı.','Address copied.'))))),
     about()],[],L('Kapat','Close'));
   $('dlg').dataset.k='prefs';if(f&&$(f))$(f).focus();$('dlg').scrollTop=y;
@@ -996,6 +1086,28 @@ function firstTour(){
   if($('dlg').open)$('dlg').addEventListener('close',()=>setTimeout(firstTour),{once:true});else tour();
 }
 
+// ---- what is new ----
+// Shown once after an update. The newest version comes first.
+const NEWS=()=>[
+  ['1.7.0',[L('Claude çalışırken de yazabilirsin. Enter mesajı sıraya ekler, Ctrl+Enter işi kesmeden hemen iletir. Bekleyen mesajı geri alabilir ya da silebilirsin.','You can write while Claude works. Enter queues the message, Ctrl+Enter sends it at once without stopping the work. A waiting message can be taken back or deleted.'),
+    L('Dosya, resim ve klasörleri sohbete sürükle, yapıştır ya da ataş düğmesiyle ekle. Yolları mesaja yazılır, resimleri Claude doğrudan görür.','Drag files, pictures and folders onto a chat, paste them, or use the paperclip. Their paths go into the message, and Claude sees pictures directly.'),
+    L('Mesaj kutusunda yukarı ok, bu sohbette eskiden yazdıklarını getirir.','In the message box, the up arrow brings back what you wrote in this chat before.'),
+    L('Mesaj kutusu yazdıkça büyür. En çok kaç satır olacağını Ayarlar\'dan seçersin.','The message box grows as you type. Choose its largest size in the settings.'),
+    L('Yazım denetiminin dili seçilebilir: Türkçe, İngilizce ya da ikisi birden. Yanlış kelimenin arkası artık kırmızı olmaz, yalnız altı çizilir.','Choose the language of the spelling check: Turkish, English or both. A misspelt word is only underlined, no longer painted red.'),
+    L('Bildirim izni artık açıkça sorulur ve Ayarlar\'dan yönetilir.','The permission for notifications is asked for clearly, and managed in the settings.')]],
+  ['1.6.0',[L('Bir sohbeti silerken yazdığın mesajları ve Claude\'un o sohbette oluşturduğu dosyaları da silebilirsin.','When you delete a chat, you can also delete the messages you wrote and the files Claude made in it.')]],
+  ['1.5.0',[L('Uygulamanın simgesini değiştirebilirsin: hazır çizimler, renkler ya da kendi resmin.','You can change the icon of the app: drawings, colours or a picture of your own.')]]];
+const after=(a,b)=>{const A=a.split('.').map(Number),B2=b.split('.').map(Number);for(let i=0;i<3;i++)if(A[i]!==B2[i])return A[i]>B2[i];return false};
+function news(all){
+  const A=NEWS(),seen=set.seen,fresh1=all?A.slice(0,1):A.filter(([v],i)=>seen?after(v,seen):!i),old=A.filter(x=>!fresh1.includes(x)),ul=a=>el('ul',{},...a.map(t=>el('li',{textContent:t})));if(!fresh1.length)return;
+  dialog(L('Yenilikler','What\'s new'),[...fresh1.flatMap(([v,a])=>[el('h3',{textContent:L('Sürüm ','Version ')+v}),ul(a)]),...(old.length?[el('details',{},el('summary',{textContent:L('Önceki sürümler','Earlier versions')}),...old.flatMap(([v,a])=>[el('b',{textContent:v}),ul(a)]))]:[])],[],L('Tamam','OK'));$('dlg').dataset.k='news';
+}
+function firstNews(){
+  if(set.seen===BOOT.version)return;let s;try{s=sessionStorage.getItem('oy-news')}catch{}if(s)return;
+  if($('dlg').open||$('tour').open)return $($('dlg').open?'dlg':'tour').addEventListener('close',()=>setTimeout(firstNews),{once:true});
+  if(BOOT.had)news();set.seen=BOOT.version;save(); // on a new computer nothing is "new": the tour is enough
+}
+
 // ---- start ----
 function texts(){
   $('st').textContent=L('Oturum Yöneticisi','Session Manager');
@@ -1018,5 +1130,5 @@ $('all').onchange=e=>{for(const s of list)if(!locked(s))e.target.checked?sel.add
 $('bdel').onclick=()=>ask([...sel].map(k=>S.get(k)).filter(Boolean));
 document.addEventListener('keydown',e=>{if(e.key==='f'&&(e.ctrlKey||e.metaKey)&&!$('app').hidden&&!$('dlg').open&&!$('tour').open){e.preventDefault();if(closed){closed=false;sideBar()}$('q').focus();$('q').select()}});
 events();
-scan().then(()=>{flow();back();upLook();firstTour();setInterval(upLook,12*36e5)});
+scan().then(()=>{flow();back();upLook();firstNews();firstTour();setInterval(upLook,12*36e5)});
 }

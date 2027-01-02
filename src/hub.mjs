@@ -3,9 +3,9 @@
 // A direct message runs the other chat; its closing text goes back to the sender by itself.
 // A status note runs nobody; the others get it at the start of their next turn.
 // One job = everything that follows from one message of the user. It stops at a limit of automatic turns.
-import fs from 'fs';import P from 'path';import {randomBytes} from 'crypto';
-import * as C from './chat.mjs';import {DATA,UUID,liveIds} from './paths.mjs';
-const FILE=P.join(DATA,'links.json'),FEED=P.join(DATA,'feed.json'),TMP=P.join(DATA,'run'),rid=()=>randomBytes(6).toString('hex');
+import fs from 'fs';import P from 'path';import {randomBytes,randomUUID} from 'crypto';
+import * as C from './chat.mjs';import {DATA,UUID,liveIds} from './paths.mjs';import {folder} from './files.mjs';
+const FILE=P.join(DATA,'links.json'),FEED=P.join(DATA,'feed.json'),NEXT=P.join(DATA,'next.json'),TMP=P.join(DATA,'run'),rid=()=>randomBytes(6).toString('hex');
 export const known=new Map(); // session id -> {proj, cwd, name}; filled by the scan
 let emit=()=>{},settings=()=>({start:'default'}),port=0,over=()=>{};
 export const init=o=>{({emit,settings,port,over}=o);fs.rmSync(TMP,{recursive:true,force:true})};
@@ -22,6 +22,9 @@ function save(f,left=100){
 const write=(f,o)=>{if(!dirty.has(f))dirty.set(f,{o,timer:setTimeout(save,60,f)})};
 export const flush=()=>{for(const f of[...dirty.keys()])save(f,0)};
 const db={folders:[],chats:{},pairs:[],limit:10,...read(FILE,{})};let feed=read(FEED,[]);
+// What the user wrote while a chat was working: [{qid, sid, cwd, text, images, now, held}]. `now`: already handed to the running turn.
+// `held`: waits for the user, because the turn was stopped, it failed, or the app was closed meanwhile.
+let next=read(NEXT,[]).map(x=>({...x,held:true,now:false}));const starting=new Set();
 const chat=id=>db.chats[id]||={folder:null,role:'',report:'done',seen:0};
 let queue=[];const jobs=new Map(),keys=new Map(); // jobs: id -> {n, max, paused}; keys: tool key -> {sid, job, sent}
 
@@ -46,7 +49,7 @@ const plainName=id=>str(known.get(id)?.name||id.slice(0,8),80).replace(/["<>]/g,
 function names(ids){const m=new Map();for(const id of ids){let n=plainName(id);if([...ids].some(x=>x!==id&&plainName(x)===n))n+=` (${id.slice(0,4)})`;m.set(id,n)}return m}
 const nameFor=(viewer,id)=>names(peers(viewer)).get(id)||plainName(id);
 
-export const state=()=>({folders:db.folders,chats:db.chats,pairs:db.pairs,limit:db.limit,feed:feed.slice(-300),
+export const state=()=>({folders:db.folders,chats:db.chats,pairs:db.pairs,limit:db.limit,feed:feed.slice(-300),next:next.map(({images,cwd,...x})=>({...x,n:images?.length||0})),
   waiting:queue.map(q=>({from:q.from,to:q.to,why:reason(q)})),paused:[...jobs].filter(([,j])=>j.paused).map(([id,j])=>({id,n:j.n,left:queue.filter(q=>q.job===id).length}))});
 let pushT;const push=()=>{pushT||=setTimeout(()=>{pushT=0;emit({t:'hub',state:state()})},30)};
 const log=e=>{feed.push({ts:Date.now(),...e,text:String(e.text).slice(0,4000)});if(feed.length>1000)feed=feed.slice(-800);write(FEED,()=>feed);push()};
@@ -67,7 +70,7 @@ export function edit(b){
   else throw new Error('BADID');
   write(FILE,()=>db);push();
 }
-export function forget(id){delete db.chats[id];db.pairs=db.pairs.filter(p=>!p.includes(id));queue=queue.filter(q=>q.to!==id&&q.from!==id);known.delete(id);feed=feed.filter(e=>e.from!==id&&e.to!==id);write(FEED,()=>feed);write(FILE,()=>db);push()}
+export function forget(id){delete db.chats[id];db.pairs=db.pairs.filter(p=>!p.includes(id));queue=queue.filter(q=>q.to!==id&&q.from!==id);next=next.filter(x=>x.sid!==id);kept();known.delete(id);feed=feed.filter(e=>e.from!==id&&e.to!==id);write(FEED,()=>feed);write(FILE,()=>db);push()}
 
 // ---- what a linked chat is told ----
 const defuse=t=>String(t).replace(/<(\/?)(linked-chats|message-from-chat)/gi,'‹$1$2');
@@ -91,28 +94,56 @@ function toolFile(id,job){
   fs.mkdirSync(TMP,{recursive:true,mode:0o700});fs.writeFileSync(f,JSON.stringify({mcpServers:{chats:{type:'http',url:`http://127.0.0.1:${port}/mcp`,headers:{'x-key':key}}}}),{mode:0o600});
   keys.set(key,{sid:id,job,sent:new Set()});return{f,key};
 }
-export async function run({id,cwd,text,job,items,fresh,fork,mode:own}){
+export async function run({id,cwd,text,images,job,items,fresh,fork,mode:own}){
   const linked=peers(id).length>0,k=linked&&toolFile(id,job),seen=db.chats[id]?.seen;
   const full=(linked?context(id):'')+(items?incoming(id,items):text);
   let c;const ts=Date.now();
-  try{c=await C.chat({id,cwd,text:full,fresh,fork,mode:mode(own)||modeOf(id),model:optOf(id,'model'),effort:optOf(id,'effort'),compact:settings().compact,tools:k&&k.f,meta:{job,granted:()=>!!jobs.get(job)?.edits,for:(items||[]).filter(q=>q.kind==='msg').map(q=>q.from)}},emit)}
+  try{c=await C.chat({id,cwd,text:full,images,dirs:folder(id),took:x=>{next=next.filter(y=>y!==x);kept()},fresh,fork,mode:mode(own)||modeOf(id),model:optOf(id,'model'),effort:optOf(id,'effort'),compact:settings().compact,tools:k&&k.f,meta:{job,granted:()=>!!jobs.get(job)?.edits,for:(items||[]).filter(q=>q.kind==='msg').map(q=>q.from)}},emit)}
   catch(e){if(k){keys.delete(k.key);fs.rmSync(k.f,{force:true});chat(id).seen=seen}throw e}
-  c.emit({t:'start',text:text||'',items:items?.map(q=>({from:nameFor(id,q.from),kind:q.kind,text:q.text})),ts});push();
+  c.emit({t:'start',text:(text||'')+(images?.length?'\n[image]':''),items:items?.map(q=>({from:nameFor(id,q.from),kind:q.kind,text:q.text})),ts});push();
   c.end.then(r=>{
     const sent=k?keys.get(k.key).sent:new Set();if(k){keys.delete(k.key);fs.rmSync(k.f,{force:true})}
     // Answer whoever asked, unless this chat already wrote to them itself.
     for(const from of new Set((items||[]).filter(q=>q.kind==='msg').map(q=>q.from)))if(!r.stopped&&!sent.has(from))
       add({from:id,to:from,kind:'reply',text:r.err?`(This chat could not finish: ${r.err})`:r.text||'(no answer)',job});
     const j=jobs.get(job);if(j&&(r.stopped||id===j.sid))j.err=r.stopped?'stopped':r.err;
+    for(const x of next)if(x.sid===id){x.now=false;if(r.stopped||r.err)x.held=true}
+    if(next.some(x=>x.sid===id)){kept();forward(id)}
     push();pump().then(tidy);
   });
   return c;
 }
 // A job is over when none of its chats runs and none of its messages waits; what was allowed for it ends with it.
-const tidy=()=>{for(const id of jobs.keys())if(!queue.some(q=>q.job===id)&&!C.running().some(c=>c.meta?.job===id)){const j=jobs.get(id);jobs.delete(id);if(j.err!=='stopped')over(j.sid,j.err||'')}};
+const tidy=()=>{for(const id of jobs.keys())if(!queue.some(q=>q.job===id)&&!C.running().some(c=>c.meta?.job===id)){const j=jobs.get(id);jobs.delete(id);if(j.err!=='stopped'&&!working(j.sid))over(j.sid,j.err||'')}};
 // Work that goes on by itself; messages for a chat that is open in a terminal do not count.
-export const busy=()=>C.running().length>0||queue.some(q=>!['terminal','limit','gone'].includes(reason(q)));
-export const userTurn=o=>{const job=rid();jobs.set(job,{n:0,max:db.limit,sid:o.id});return run({...o,job}).catch(e=>{jobs.delete(job);throw e})};
+export const busy=()=>C.running().length>0||starting.size>0||queue.some(q=>!['terminal','limit','gone'].includes(reason(q)));
+export const userTurn=async o=>{
+  const job=rid();jobs.set(job,{n:0,max:db.limit,sid:o.id});starting.add(o.id);
+  try{return await run({...o,job})}catch(e){jobs.delete(job);if(e.message!=='BUSY')for(const x of next)if(x.sid===o.id)x.held=true;throw e}
+  finally{starting.delete(o.id);for(const x of next)if(x.sid===o.id&&x.want&&!x.held)deliver(x);if(next.some(x=>x.sid===o.id))kept()}
+};
+// ---- messages written while a chat works ----
+export const working=id=>C.busy(id)||starting.has(id);
+function kept(){write(NEXT,()=>next);push()}
+// A command such as /compact only works as a message of its own.
+function deliver(x){x.want=false;const c=C.running().find(c=>c.id===x.sid);if(!c||x.text.startsWith('/')||!c.tell(x))return false;x.now=true;x.held=false;return true}
+export function put({id,cwd,text,images,now}){const x={qid:randomUUID(),sid:id,cwd,text,images,ts:Date.now(),want:!!now};next.push(x);if(now&&C.busy(id))deliver(x);kept()}
+async function forward(id){
+  const x=next.find(x=>x.sid===id&&!x.held&&!x.now);if(!x||working(id))return;
+  if(liveIds(C.pids()).includes(id)){x.held=true;x.err='LIVE';return kept()}
+  next=next.filter(y=>y!==x);x.err='';
+  try{const cwd=cwdOf(id)||x.cwd;if(!fs.existsSync(cwd))throw new Error('NOCWD');await userTurn({id,cwd,text:x.text,images:x.images})}
+  catch(e){if(e.message!=='BUSY'){x.held=true;x.err=e.message}next.unshift(x)}
+  kept();
+}
+export async function nextDo(b){
+  const x=next.find(x=>x.qid===b.qid&&x.sid===b.id);if(!x)throw new Error('TAKEN');
+  if(b.do==='now'){if(!x.now)deliver(x);kept();return}
+  if(b.do==='send'){x.held=false;x.err='';kept();return forward(x.sid)}
+  if(b.do!=='take'&&b.do!=='del')throw new Error('BADID');
+  if(x.now){const c=C.running().find(c=>c.id===x.sid);if(!await c?.untell(x.qid))throw new Error('TAKEN')}
+  next=next.filter(y=>y!==x);kept();return{text:x.text,images:x.images||[]};
+}
 export function answer(id,rid,r){
   const q=C.answer(id,rid,r),job=C.running().find(c=>c.id===id)?.meta?.job,j=jobs.get(job);
   if(!r.grant||!r.allow||!q.edit||!j)return;
@@ -122,7 +153,7 @@ export function answer(id,rid,r){
 function add(q){if(!jobs.has(q.job))return;queue.push({qid:rid(),...q});log({kind:q.kind,from:q.from,to:q.to,text:q.text});pump()}
 function reason(q){
   const j=jobs.get(q.job),c=known.get(q.to);
-  if(!c)return'gone';if(j?.paused)return'limit';if(C.busy(q.to))return'busy';if(liveIds(C.pids()).includes(q.to))return'terminal';
+  if(!c)return'gone';if(j?.paused)return'limit';if(working(q.to))return'busy';if(liveIds(C.pids()).includes(q.to))return'terminal';
   // An answer waits until the other chats that were asked in the same job have answered too, so the asker runs once.
   if(q.kind==='reply'&&(queue.some(x=>x.kind==='msg'&&x.from===q.to&&x.job===q.job&&!['terminal','gone'].includes(reason(x)))||C.running().some(r=>r.meta?.job===q.job&&r.meta.for?.includes(q.to))))return'others';
   const f=db.folders.find(x=>x.id===db.chats[q.to]?.folder);
@@ -164,7 +195,7 @@ export function mcp(key,m){
   const k=keys.get(key);if(!k)return null;
   if(m.id===undefined)return undefined;
   const ok=result=>({jsonrpc:'2.0',id:m.id,result}),say=(text,isError=false)=>ok({content:[{type:'text',text}],isError}),ps=peers(k.sid),n=names(ps);
-  if(m.method==='initialize')return ok({protocolVersion:m.params?.protocolVersion||'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'chats',version:'1.6.0'}});
+  if(m.method==='initialize')return ok({protocolVersion:m.params?.protocolVersion||'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'chats',version:'1.7.0'}});
   if(m.method==='ping')return ok({});
   if(m.method==='tools/list')return ok({tools:[
     {name:'send_message',description:'Ask another linked chat of the user to do or answer something. It runs after your turn ends and its answer comes back to you as a new message.',inputSchema:{type:'object',properties:{to:{type:'string',enum:[...n.values()],description:'Name of the linked chat'},text:{type:'string',description:'The request, with everything the other chat needs to know; it does not see this conversation'}},required:['to','text']}},

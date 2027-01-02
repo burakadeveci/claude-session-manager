@@ -11,6 +11,8 @@ A small desktop app for Windows, macOS and Linux that lists your [Claude Code](h
 - **Find:** search the titles and the full text of every conversation, sort by date, size or length, and filter open, empty and old sessions.
 - **Read:** the whole conversation, with tables and code. Every command, changed line (green and red), sub-agent and saved thought is one line that opens when you click it.
 - **Continue or start:** write a message and the reply streams in the same window, saved to the same session. Start new chats in any project folder, or continue in a terminal tab with one click. Choose the model and the thinking effort, or fork a chat and go on in the copy.
+- **Write while Claude works:** Enter queues your message; Ctrl+Enter hands it over at once without stopping the work, and Claude sees it when the step it is at is done. A waiting message can be taken back. The up arrow brings back what you wrote in that chat before.
+- **Add files:** drag files, pictures and folders onto a chat, paste them, or use the paperclip. Their paths go into the message, and Claude sees pictures directly.
 - **See the context:** a bar shows how full each chat's context is. You choose at how many tokens Claude Code sums up the older part.
 - **Side by side:** open several chats at once. Split any window to the right or below, or get four with one click. Move the windows by their titles, resize, minimise or maximise them. Your layout is still there next time.
 - **See who needs you:** chats that wait for your permission move to the top, with a sound and a notification. Chats that are replying, open in a terminal, in line or have an unread reply each have their own colour.
@@ -21,7 +23,7 @@ A small desktop app for Windows, macOS and Linux that lists your [Claude Code](h
 - **Folders:** drag sessions into folders. Files are not moved.
 - **Let chats talk to each other:** chats in one folder, or any two that you link, can ask each other for work and leave each other notes. See below.
 - **Clean up:** rename sessions, or delete one or many. If you like, the messages you wrote and files that Claude made go with them. Deleted sessions go to the Recycle Bin or trash, and a session that is open in a terminal is never touched.
-- **Settings:** light or dark theme, any colour, the app's icon (six drawings in any colour, or your own picture), text size and font, what opens first, keyboard shortcuts, a short tour of the app, English or Turkish, sound and notifications, updates.
+- **Settings:** light or dark theme, any colour, the app's icon (six drawings in any colour, or your own picture), text size and font, what opens first, keyboard shortcuts, a short tour of the app, English or Turkish, the language of the spelling check, the size of the message box, sound and notifications, updates.
 
 ## Pictures
 
@@ -74,7 +76,7 @@ Your own instructions in a chat or in `CLAUDE.md` come before all of this.
 ## What only the terminal can do
 
 - Commands that open a menu: `/config`, `/resume`, `/mcp`, `/permissions`, `/agents`, `/login` and the like.
-- Pasting images, picking files with `@`, going back with Esc Esc.
+- Picking files with `@`, going back with Esc Esc.
 - Writing to a session that is open in a terminal. Close it there first.
 - Waiting for work that Claude leaves running in the background. Here, each message ends with its reply.
 
@@ -86,12 +88,14 @@ Your own instructions in a chat or in `CLAUDE.md` come before all of this.
 - **Deleting** moves the transcript, its folder, its file history and its uploads. Two things stay unless you choose otherwise when deleting: the prompts you typed, in `~/.claude/history.jsonl`, and the files Claude made in that chat, which you tick one by one. Files that were there before, and files made by commands, are never listed. A copy of the session on claude.ai is not affected.
 - **Reminders and tasks** also work while the app is closed: one entry in your system's scheduler holds the next time and starts the app's background part. If the computer was off, you are reminded when it is on again; a task that is more than a few minutes late asks you first. A task uses your plan like any message, with the permission you choose for it.
 - **Thinking:** Claude Code saves most thoughts without their text. Those only say "Thought".
+- **Added files:** a browser does not say where a dropped file lies. The app looks for it by name, size and date in the open Explorer windows, the project folder, the desktop, downloads, documents and pictures. If it cannot be sure, it keeps a copy in its own folder and gives Claude that path; the copy is deleted along with the chat.
+- **The spelling check and the permission for notifications** are kept in the app's own browser profile; a change takes effect when you close the app and open it again. On macOS the system may decide the language of the check.
 - **Automatic messages** between chats use your plan too. Set their limit on the folder page.
 - It reads files whose format Claude Code does not document. A Claude Code update can break something; please open an issue.
 
 ## Privacy and security
 
-The app has no server on the internet, no analytics and no account. When it opens (and twice a day while open) it reads the newest version number from GitHub; you can turn that off in the settings. It downloads an update only when you press the button. A small Node.js process listens on `127.0.0.1` only, makes a new random key on every start, refuses requests without it or from other sites, and exits a few seconds after you close the window, or once the chats that are still working are done. It can only do a fixed list of things: list, read, rename, recycle, chat, show folder names for a new chat, pass messages between linked chats, set its timer, and open the terminal, a folder, an artifact on claude.ai or a new e-mail to us. Nothing you read here leaves your computer, except the messages that you send to Claude.
+The app has no server on the internet, no analytics and no account. When it opens (and twice a day while open) it reads the newest version number from GitHub; you can turn that off in the settings. It downloads an update only when you press the button. A small Node.js process listens on `127.0.0.1` only, makes a new random key on every start, refuses requests without it or from other sites, and exits a few seconds after you close the window, or once the chats that are still working are done. It can only do a fixed list of things: list, read, rename, recycle, chat, show folder names for a new chat, pass messages between linked chats, set its timer, and open the terminal, a folder, an artifact on claude.ai or a new e-mail to us. Nothing you read here leaves your computer, except the messages, and the files added to them, that you send to Claude.
 
 ## Development
 
@@ -111,6 +115,7 @@ The tests use made-up sessions and a stand-in for Claude Code, so they need no a
 ![Yan yana iki uydurma sohbet, biri izin bekliyor](docs/tr/main.webp)
 
 - Oturumlarını başlığında ve içinde arayarak bulur, okur, sürdürür, yeniden adlandırır, silersin. Silinenler Geri Dönüşüm Kutusu'na gider.
+- Claude çalışırken de yazarsın; dosya ve resimleri sohbete sürüklersin.
 - Birkaç sohbeti yan yana açarsın. İzin bekleyen sohbet ses ve bildirimle en üste çıkar.
 - Oturumları klasörlere ayırırsın. Aynı klasördeki sohbetler birbirinden iş isteyebilir.
 - Hatırlatıcı kurar, Claude'a zamanlanmış görev verirsin.

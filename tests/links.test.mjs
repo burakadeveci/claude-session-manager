@@ -5,7 +5,7 @@ const W2=P.join(T,'other');fs.mkdirSync(W2);
 const at=(id,title,cwd)=>{mk(id,title,[['user','selam '+title]]);const f=P.join(PR,id+'.jsonl');fs.writeFileSync(f,fs.readFileSync(f,'utf8').replaceAll(JSON.stringify(W),JSON.stringify(cwd)))};
 at(ID(1),'Yönetici',W);at(ID(2),'Kaynak tarayıcı',W);at(ID(3),'Yazar',W);at(ID(4),'Dışarıdaki',W2);at(ID(5),'Terminaldeki',W2);
 let sv=await boot();const file=n=>fs.readFileSync(P.join(PR,ID(n)+'.jsonl'),'utf8'),log=f=>{try{return fs.readFileSync(P.join(C,f),'utf8').trim().split('\n').map(l=>JSON.parse(l))}catch{return[]}},calls=()=>log('calls.log').length;
-const still='document.querySelector("#flow").hidden&&!document.querySelector(".act .send").disabled&&![...document.querySelectorAll(".it em")].some(e=>/Yazıyor|İzin/.test(e.textContent))';
+const still='document.querySelector("#flow").hidden&&!document.querySelector(".act")?.dataset.b&&![...document.querySelectorAll(".it em")].some(e=>/Yazıyor|İzin/.test(e.textContent))';
 // Between two automatic turns there is a short gap, so it has to stay quiet for a while.
 const quiet=async()=>{for(let i=0;i<20;i++){if(!await until(still,20000))return false;let calm=true;for(let k=0;k<8&&calm;k++){await zz(80);calm=await js('return '+still)===true}if(calm)return true}return false};
 const folder=t=>js(`[...document.querySelectorAll('.fn')].find(x=>x.innerText.includes(${JSON.stringify(t)})).click()`);

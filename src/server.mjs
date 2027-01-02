@@ -2,13 +2,14 @@
 // Listens on 127.0.0.1 only, with a new key on every start. It exits a few seconds after its window closes,
 // or, if chats are still working then, when they are done.
 import http from 'http';import fs from 'fs';import P from 'path';import os from 'os';import {Worker} from 'worker_threads';import {randomBytes,randomUUID,timingSafeEqual} from 'crypto';
-import {PROJECTS,DATA,UUID,ls,liveIds,sideDirs} from './paths.mjs';import * as chat from './chat.mjs';import * as hub from './hub.mjs';import * as plan from './plan.mjs';import * as up from './update.mjs';import * as icon from './icon.mjs';import * as history from './history.mjs';import {recycle,terminal,reveal,openWindow,openUrl} from './platform.mjs';
+import {PROJECTS,DATA,UUID,ls,liveIds,sideDirs} from './paths.mjs';import * as chat from './chat.mjs';import * as hub from './hub.mjs';import * as plan from './plan.mjs';import * as up from './update.mjs';import * as icon from './icon.mjs';import * as history from './history.mjs';import * as files from './files.mjs';import {tune} from './profile.mjs';import {recycle,terminal,reveal,openWindow as browse,openUrl} from './platform.mjs';
 const PUB=P.join(import.meta.dirname,'..','public'),SET=P.join(DATA,'settings.json'),VIEW=P.join(DATA,'view.json'),RUN=P.join(DATA,'instance.json');
 const DUE=process.argv.includes('--due'); // started by the system's scheduler: no window unless there is something to say
 const VERSION=JSON.parse(fs.readFileSync(P.join(import.meta.dirname,'..','package.json'),'utf8')).version;
 if(process.argv.includes('--version')){console.log(VERSION);process.exit()}
 const UPDATED=process.argv.includes('--updated'); // started by an update: the open window stays and keeps its address and key
 const TOK=(k=>UPDATED&&/^[0-9a-f]{48}$/.test(k)?k:randomBytes(24).toString('hex'))((()=>{try{return JSON.parse(fs.readFileSync(RUN,'utf8')).key}catch{}})());
+const HAD=fs.existsSync(SET)||fs.existsSync(VIEW); // used before: tell what is new
 const MAIL='burakadeveci@gmail.com';
 const REPO='burakadeveci/claude-session-manager',LATEST=process.env.OY_LATEST||`https://raw.githubusercontent.com/${REPO}/main/package.json`,TARBALL=process.env.OY_TARBALL||`https://codeload.github.com/${REPO}/tar.gz/refs/heads/main`;
 // Error codes; the page shows them in the user's language.
@@ -21,9 +22,11 @@ const free=b=>{const f=file(b);if(chat.busy(b.id))fail('BUSY');if(liveIds(chat.p
 const dir=d=>typeof d==='string'&&P.isAbsolute(d)&&fs.existsSync(d)&&fs.statSync(d).isDirectory()?d:null;
 
 const settings=()=>{let s={};try{s=JSON.parse(fs.readFileSync(SET,'utf8'))}catch{}return clean(s)};
-const clean=s=>({theme:['light','dark'].includes(s.theme)?s.theme:'system',color:/^#[0-9a-f]{6}$/i.test(s.color)?s.color:'#5f7688',lang:['tr','en'].includes(s.lang)?s.lang:'auto',start:chat.MODES.includes(s.start)?s.start:'auto',sound:s.sound!==false,notify:s.notify!==false,doneSound:s.doneSound!==false,doneNotify:s.doneNotify!==false,leave:s.leave!==false,upd:s.upd!==false,tour:s.tour!==false,icon:['lines','chat','panes','prompt','folder','star','own'].includes(s.icon)?s.icon:'lines',iconc:/^#[0-9a-f]{6}$/i.test(s.iconc)?s.iconc:'#0b0c0d',skip:up.VER.test(s.skip)?s.skip:'',
+const clean=s=>({theme:['light','dark'].includes(s.theme)?s.theme:'system',color:/^#[0-9a-f]{6}$/i.test(s.color)?s.color:'#5f7688',lang:['tr','en'].includes(s.lang)?s.lang:'auto',start:chat.MODES.includes(s.start)?s.start:'auto',sound:s.sound!==false,notify:s.notify!==false,doneSound:s.doneSound!==false,doneNotify:s.doneNotify!==false,leave:s.leave!==false,upd:s.upd!==false,tour:s.tour!==false,icon:['lines','chat','panes','prompt','folder','star','own'].includes(s.icon)?s.icon:'lines',iconc:/^#[0-9a-f]{6}$/i.test(s.iconc)?s.iconc:'#0b0c0d',skip:up.VER.test(s.skip)?s.skip:'',seen:up.VER.test(s.seen)?s.seen:'',rows:[3,5,8,12].includes(s.rows)?s.rows:5,spell:['tr','en','both','off'].includes(s.spell)?s.spell:'auto',perm:['on','off'].includes(s.perm)?s.perm:'',
   open:['last','home','empty','new'].includes(s.open)?s.open:'last',compact:s.compact===0||chat.COMPACT.includes(s.compact)?s.compact:4e5,model:chat.MODELS.includes(s.model)?s.model:null,effort:chat.EFFORTS.includes(s.effort)?s.effort:null,
   size:Number.isInteger(s.size)&&s.size>=12&&s.size<=24?s.size:16,font:/^[\w .-]{1,40}$/.test(s.font||'')?s.font:''});
+// The spelling languages and the permission for notifications are set in the browser's own settings, before it starts.
+const openWindow=(url,data,win)=>{try{tune(DATA,settings(),new URL(url).origin)}catch(e){console.error(e.message)}return browse(url,data,win)};
 const json=(f,d)=>{try{return JSON.parse(fs.readFileSync(f,'utf8'))}catch{return d}};
 
 const work=(d,what='detail')=>new Promise((ok,no)=>{const k=new Worker(new URL('./scan.mjs',import.meta.url),{workerData:{[what]:d}});k.on('message',ok);k.on('error',no);k.on('exit',()=>no(new Error('NOFILE')))});
@@ -58,17 +61,17 @@ const ops={
   // The conversation goes last, so that after a problem everything can be tried again.
   async trash(b){
     const f=free(b),same=()=>{if(fs.statSync(f).mtimeMs!==b.mtime)fail('CHANGED')};same();
-    const files=(Array.isArray(b.files)?b.files:[]).map(x=>({path:x?.path,mtime:x?.mtime}));
-    if(files.length){
+    const own=(Array.isArray(b.files)?b.files:[]).map(x=>({path:x?.path,mtime:x?.mtime}));
+    if(own.length){
       const may=new Map((await work({file:f,agents:agents(b)},'made')).files.map(x=>[x.path,x.mtime]));
-      if(files.some(x=>!may.has(x.path)||may.get(x.path)!==x.mtime))fail('FILES');
+      if(own.some(x=>!may.has(x.path)||may.get(x.path)!==x.mtime))fail('FILES');
     }
     const h=b.msgs===true?await history.prepare(b.id):null;
     try{
-      if(files.length||h)await recycle([...files.map(x=>x.path),...(h?[h.copy]:[])]);
+      if(own.length||h)await recycle([...own.map(x=>x.path),...(h?[h.copy]:[])]);
       free(b);same();await h?.commit();
     }finally{h?.drop()}
-    await recycle([f,...sideDirs(b.proj,b.id),...(h?.pastes||[])].filter(x=>fs.existsSync(x)));
+    await recycle([f,...sideDirs(b.proj,b.id),files.folder(b.id),...(h?.pastes||[])].filter(x=>fs.existsSync(x)));
     hub.forget(b.id);plan.forget(b.id);send();
   },
   async resume(b){free(b);await terminal(dir(hub.cwdOf(b.id)||b.cwd)||os.homedir(),b.id,DATA)},
@@ -79,14 +82,22 @@ const ops={
   // Starts a turn; what happens next arrives over /events.
   async chat(b){
     if(installing)fail('UPDATING');
-    const text=String(b.text||'').trim()||fail('EMPTY'),cwd=dir(hub.cwdOf(b.id)||b.cwd)||fail('NOCWD');
-    if(b.fresh&&!UUID.test(b.id))fail('BADID');if(b.fresh&&chat.busy(b.id))fail('BUSY');
+    const text=String(b.text||'').trim(),images=files.pictures(b.images);if(!text&&!images.length)fail('EMPTY');const cwd=dir(hub.cwdOf(b.id)||b.cwd)||fail('NOCWD');
+    if(!UUID.test(b.id))fail('BADID');
+    if(hub.working(b.id))return hub.put({id:b.id,cwd,text,images,now:b.now===true});
     const fresh=!!b.fresh&&!ls(PROJECTS).some(p=>fs.existsSync(P.join(PROJECTS,p.name,b.id+'.jsonl')));
-    if(!b.fresh)free(b);else if(fresh)hub.known.set(b.id,{proj:'',cwd,name:text.slice(0,60)});
+    if(!b.fresh)free(b);else if(fresh)hub.known.set(b.id,{proj:'',cwd,name:text.slice(0,60)||'…'});
     const fork=fresh&&b.fork?(file({id:b.fork,proj:b.proj}),chat.busy(b.fork)?fail('BUSY'):b.fork):null;
-    const c=await hub.userTurn({id:b.id,cwd,text,fresh,fork});
+    const c=await hub.userTurn({id:b.id,cwd,text,images,fresh,fork});
     // A copy gets a name of its own, so that the two can be told apart.
     if(fork&&b.name)c.end.then(()=>ops.rename({id:b.id,proj:ls(PROJECTS).find(p=>fs.existsSync(P.join(PROJECTS,p.name,b.id+'.jsonl')))?.name,name:b.name})).catch(()=>{});
+  },
+  // Messages that wait for a working chat: hand over now, send, take back into the box, delete.
+  async next(b,w){const x=await hub.nextDo(b);if(x)w({t:'item',...x})},
+  // Where the files lie that the user dropped on a chat; null where that is not certain.
+  async locate(b,w){
+    const L=(Array.isArray(b.files)?b.files:[]).slice(0,100).map(f=>({name:String(f?.name||''),size:+f?.size,mtime:+f?.mtime,dir:f?.dir===true}));
+    if(L.some(f=>!f.name||/[\\/]/.test(f.name)))fail('BADID');w({t:'paths',paths:await files.find(L,dir(hub.cwdOf(b.id)||b.cwd))});
   },
   async links(b){hub.edit(b)},
   async more(b){hub.more(b.id)},
@@ -190,7 +201,7 @@ const srv=http.createServer(async(q,r)=>{
       });
     }
     const small=u.pathname==='/small';if(u.pathname!=='/'&&!small)return no(404,'');
-    const s=settings(),boot=JSON.stringify(small?{set:s}:{set:s,view:json(VIEW,null),version:VERSION,mail:MAIL}).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+    const s=settings(),boot=JSON.stringify(small?{set:s}:{set:s,view:json(VIEW,null),version:VERSION,mail:MAIL,had:HAD}).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
     r.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','referrer-policy':'no-referrer','x-frame-options':'DENY','x-content-type-options':'nosniff','content-security-policy':"default-src 'none';script-src 'self';style-src 'self' 'unsafe-inline';img-src 'self' data:;connect-src 'self';base-uri 'none';form-action 'none'"});
     return r.end(fs.readFileSync(P.join(PUB,small?'small.html':'index.html'),'utf8').replace('/icon.png',()=>`/icon.png?t=${TOK}&v=${icon.own()?.v||''}`).replace('<html',()=>`<html data-theme="${s.theme}" data-boot="${boot}" style="--c:${s.color}"`));
   }
@@ -202,10 +213,13 @@ const srv=http.createServer(async(q,r)=>{
     r.writeHead(200,{'content-type':'application/json'});return r.end(JSON.stringify(a));
   }
   const op=u.pathname.slice(1);
-  if(q.method!=='POST'||!Object.hasOwn(ops,op)||!good(q.headers['x-token'])||(q.headers.origin&&q.headers.origin!=='http://'+host))return no(403,'DENIED');
+  if(q.method!=='POST'||!(Object.hasOwn(ops,op)||op==='upload')||!good(q.headers['x-token'])||(q.headers.origin&&q.headers.origin!=='http://'+host))return no(403,'DENIED');
+  if(op==='upload'){ // the file itself is the body
+    try{const f=await files.keep(u.searchParams.get('id'),u.searchParams.get('name')||'',q);r.writeHead(200,{'content-type':'application/json'});return r.end(JSON.stringify({path:f}))}catch(e){r.setHeader('connection','close');return no(400,/^[A-Z]+$/.test(e.message)?e.message:'COPY')}
+  }
   const w=o=>{if(!r.writableEnded&&!r.destroyed)r.write(JSON.stringify(o)+'\n')};
   try{
-    let b='';for await(const c of q.setEncoding('utf8')){b+=c;if(b.length>2e6)fail('TOOBIG')}
+    let b='';const max=op==='chat'?4e7:2e6;for await(const c of q.setEncoding('utf8')){b+=c;if(b.length>max)fail('TOOBIG')}
     await ops[op](JSON.parse(b),w);r.end();
   }catch(e){if(r.headersSent){w({t:'fail',m:e.message});r.end()}else no(400,e.message)}
 });
@@ -235,7 +249,7 @@ const old=json(RUN,null);
 const listen=()=>srv.listen(address(old)?old.port:0,'127.0.0.1');let tries=UPDATED?20:0;
 const taken=()=>{if(tries-->0)return setTimeout(listen,250);srv.off('error',taken);srv.listen(0,'127.0.0.1')};srv.on('error',taken);
 srv.on('listening',()=>{
-  srv.off('error',taken);  const port=srv.address().port;hub.init({emit,settings,port,over});plan.arm();
+  srv.off('error',taken);  const port=srv.address().port;hub.init({emit,settings,port,over});plan.arm();setTimeout(()=>{try{files.tidy()}catch{}},5000).unref();
   fs.writeFileSync(RUN,JSON.stringify({port,key:TOK,version:VERSION}),{mode:0o600});fs.rmSync(LOCK,{force:true});
   show(`http://127.0.0.1:${port}/?t=${TOK}`);
 });

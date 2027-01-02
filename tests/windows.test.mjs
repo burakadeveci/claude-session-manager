@@ -12,7 +12,7 @@ const drag=(from,to,x,y)=>js(`const a=${from},b=${to},r=b.getBoundingClientRect(
 const write=async(t,m)=>js(`const p=${pane(t)},e=p.querySelector('.txt');e.value=${JSON.stringify(m)};p.querySelector('.comp').requestSubmit()`);
 const set=(sel,v)=>js(`const e=${sel};e.value=${JSON.stringify(v)};e.dispatchEvent(new Event('change',{bubbles:true}))`);
 const st=t=>js(`return [...document.querySelectorAll('.it')].find(b=>b.querySelector('b').textContent===${JSON.stringify(t)}).dataset.s`);
-const none='!document.querySelector(".act .txt")?.disabled&&![...document.querySelectorAll(".it")].some(e=>/run|ask|wait/.test(e.dataset.s))';
+const none='!document.querySelector(".act")?.dataset.b&&![...document.querySelectorAll(".it")].some(e=>/run|ask|wait/.test(e.dataset.s))';
 const turn=async m=>{const n=log('calls.log').length;await send(m);for(let i=0;i<100&&log('calls.log').length===n;i++)await zz(50);await until(none)};
 const pair=await Promise.all([boot(),boot()]);await zz(900);let sv=pair.find(p=>!p.gone);
 await main(async()=>{
